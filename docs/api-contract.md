@@ -34,6 +34,24 @@ and return a flat shape:
 Note: `forbidNonWhitelisted` is on — unknown query/body fields return 400.
 Clients must send only documented params.
 
+### Response envelope
+
+A global interceptor wraps every successful response:
+
+```json
+{ "success": true, "data": { "...": "payload" }, "timestamp": "2026-11-29T00:00:00.000Z" }
+```
+
+Paginated list responses keep their fields flat alongside the envelope:
+
+```json
+{ "success": true, "data": [...], "total": 137, "page": 1, "limit": 20, "totalPages": 7, "timestamp": "2026-11-29T00:00:00.000Z" }
+```
+
+Errors are not wrapped — they use the error format below. Rate limiting
+returns `429` when the limit is exceeded (100 req/min per IP globally,
+10 req/min on `POST /auth/login` and `POST /auth/register`).
+
 ## Role rules
 
 | Route group | Access |
