@@ -26,10 +26,11 @@ Create a `.env` file in the project root:
 
 ```env
 MONGODB_URI=mongodb+srv://<user>:<password>@<cluster>.mongodb.net/<db>
+JWT_SECRET=<random-secret>   # required for auth tokens; generate with: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 PORT=3000
 ```
 
-`MONGODB_URI` is required — the app fails fast at startup if it's missing. Never commit `.env` or real credentials.
+`MONGODB_URI` and `JWT_SECRET` are required — the app fails fast at startup if they're missing. Never commit `.env` or real credentials.
 
 ## Database seeding
 
