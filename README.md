@@ -68,7 +68,7 @@ npm run build
 npm run start:prod
 ```
 
-The API listens on `PORT` (default `3000`). Currently scaffolded endpoints return placeholder data; business logic is implemented per module.
+The API listens on `PORT` (default `3000`). Public catalogue/search endpoints are implemented; auth, merchant write, and admin workflows are implemented per module.
 
 ## Scripts
 
@@ -100,6 +100,34 @@ src/
 ```
 
 Each domain module follows the same layout: `*.module.ts`, `*.controller.ts`, `*.service.ts`, `dto/`, `schemas/` (Mongoose).
+
+## Public catalogue API
+
+All routes below are public (no auth). Detail endpoints accept either a MongoDB `ObjectId` or a slug (`idOrSlug`). List endpoints return `{ data, total, page, limit, totalPages }`.
+
+| Endpoint | Description |
+|---|---|
+| `GET /categories` | All categories with `productCount` of active products |
+| `GET /categories/:idOrSlug` | Category detail with `productCount` and `children` subcategories |
+| `GET /catalog` | Canonical product list. Query: `categoryId`, `brand`, `type` (`device`/`spare_part`), `sort` (`relevance`/`price_asc`/`price_desc`/`newest`), `page`, `limit` |
+| `GET /catalog/:idOrSlug` | Product detail: normalized `specifications`, populated `category`/`deviceModel`, and `offers` from approved merchants only, plus `offerCount`, `minPrice`, `latestOfferAt` |
+| `GET /catalog/device-models` | Device model search. Query: `q`, `brand`, `page`, `limit` |
+| `GET /merchants` | Approved merchant directory with `activeOfferCount`. Pending/rejected/suspended merchants are excluded; the owner user reference is never exposed |
+| `GET /merchants/:idOrSlug` | Public merchant profile (same fields as directory) |
+| `GET /offers?product=<idOrSlug>` | Active offers for one product, for price/condition comparison. Query: `condition`, `availability`, `sort` (`price_asc`/`price_desc`/`newest`). Each offer includes `price`, `currency`, `condition`, `availability`, `quantity`, `description`, `updatedAt`, and a public `merchant` object |
+| `GET /search` | Product & spare-part search. Query: `q` (Arabic or Latin, matches name/nameAr/brand/model/part number/aliases), `categoryId`, `brand`, `type`, `condition`, `availability`, `sort`, `page`, `limit` |
+
+Rules enforced on every public read:
+
+- Only `active` offers from `approved` merchants are returned — suspended/unapproved merchants and inactive offers are hidden everywhere.
+- `condition`/`availability` filters apply to offers; products with no matching offer are excluded.
+- Price sorting uses each product's cheapest active offer; products without offers sort last.
+
+### Seeded examples for demos
+
+- Laptop with 3 comparable offers: `apexbook-pro-15-laptop-i7-512gb` (model `ABP-15-2024`; a 4th cheaper offer from `suspended-gadgets` is correctly hidden)
+- Arabic search: `لابتوب`, `بطارية نوفا`; Latin/identifier search: `ABP-15`, `NPX12-BAT`, `ApexBook`
+- Merchant slugs: `apex-trading`, `novatech-store`, `quantel-parts` (approved); `pending-souq`, `rejected-deals`, `suspended-gadgets` (hidden publicly)
 
 ## Domain model
 
