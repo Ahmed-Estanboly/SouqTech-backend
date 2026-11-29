@@ -103,7 +103,7 @@ Each domain module follows the same layout: `*.module.ts`, `*.controller.ts`, `*
 
 ## Public catalogue API
 
-All routes below are public (no auth). Detail endpoints accept either a MongoDB `ObjectId` or a slug (`idOrSlug`). List endpoints return `{ data, total, page, limit, totalPages }`.
+All routes below are public (no auth). Detail endpoints accept either a MongoDB `ObjectId` or a slug (`idOrSlug`). Responses use the global envelope `{ success, data, timestamp }`; paginated lists add `total`, `page`, `limit`, `totalPages` at the top level. See `docs/api-contract.md` for the full contract and `docs/database.md` for collections/indexes.
 
 | Endpoint | Description |
 |---|---|

@@ -1,4 +1,4 @@
-import { ValidationPipe } from '@nestjs/common';
+import { Logger, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
@@ -12,6 +12,12 @@ async function bootstrap() {
   app.use(helmet());
 
   const corsOrigins = config.get<string>('CORS_ORIGINS');
+  if (!corsOrigins) {
+    new Logger('Bootstrap').warn(
+      'CORS_ORIGINS is not set — allowing requests from any origin. ' +
+        'Set it to a comma-separated allowlist in production.',
+    );
+  }
   app.enableCors({
     origin: corsOrigins
       ? corsOrigins.split(',').map((o) => o.trim())

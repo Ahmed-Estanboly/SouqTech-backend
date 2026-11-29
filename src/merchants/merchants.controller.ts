@@ -11,6 +11,7 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { MerchantsService } from './merchants.service.js';
 import { ApplyMerchantDto } from './dto/apply-merchant.dto.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
@@ -24,6 +25,7 @@ export class MerchantsController {
 
   @Post('applications')
   @ApiBearerAuth()
+  @Throttle({ default: { ttl: 3_600_000, limit: 5 } })
   @UseGuards(JwtAuthGuard)
   @ApiOperation({
     summary: 'Submit a merchant application (becomes pending review)',
