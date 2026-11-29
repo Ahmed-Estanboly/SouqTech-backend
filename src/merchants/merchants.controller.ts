@@ -1,11 +1,44 @@
-import { Controller, Get, Param } from '@nestjs/common';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { MerchantsService } from './merchants.service.js';
+import { ApplyMerchantDto } from './dto/apply-merchant.dto.js';
+import { CurrentUser } from '../common/decorators/current-user.decorator.js';
+import type { AuthUser } from '../common/decorators/current-user.decorator.js';
+import { JwtAuthGuard } from '../common/guards/jwt-auth.guard.js';
 
 @ApiTags('merchants')
 @Controller('merchants')
 export class MerchantsController {
   constructor(private readonly merchantsService: MerchantsService) {}
+
+  @Post('applications')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  @ApiOperation({
+    summary: 'Submit a merchant application (becomes pending review)',
+  })
+  apply(@CurrentUser() user: AuthUser, @Body() dto: ApplyMerchantDto) {
+    return this.merchantsService.apply(user.userId, dto);
+  }
+
+  @Get('applications/me')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  @ApiOperation({ summary: 'List the current user’s merchant applications' })
+  myApplications(@CurrentUser() user: AuthUser) {
+    return this.merchantsService.listMine(user.userId);
+  }
 
   @Get()
   @ApiOperation({ summary: 'List approved merchants (public directory)' })

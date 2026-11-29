@@ -54,6 +54,8 @@ const MERCHANT_PUBLIC_PROJECTION = {
   phone: 1,
   website: 1,
   type: 1,
+  createdAt: 1,
+  updatedAt: 1,
 };
 
 @Injectable()

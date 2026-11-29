@@ -1,98 +1,102 @@
-# SouqTech Backend — API Contract (Person 2 scope)
+# SouqTech Backend — API Contract
 
-Shared contract for the protected/workflow endpoints owned by Person 2.
-Public catalogue/search endpoints are owned by Person 1; conventions below apply to both.
+Shared contract for all endpoints. Public catalogue/search routes are owned by
+Person 1; protected/workflow routes are owned by Person 2. Conventions below
+apply to both.
 
 ## Conventions
 
-- Base URL: `/api` is **not** used; routes are mounted at root (e.g. `POST /auth/login`).
-- Auth: `Authorization: Bearer <jwt>` on protected routes. JWT payload: `{ sub: userId, role: UserRole }`.
-- Request user context available to guards/services as `{ id, role, status }`.
-- IDs are MongoDB ObjectIds (`IsMongoId` validated).
-- DTO field names are flat (`productId`, `merchantId`, `ownerId`, `partId`, `deviceModelId`) per existing DTOs — services map them to schema refs.
+- Routes are mounted at root (no `/api` prefix).
+- Auth: `Authorization: Bearer <jwt>` on protected routes. JWT payload:
+  `{ sub: userId, role: 'customer' | 'merchant' | 'admin' }`.
+- IDs are MongoDB ObjectIds. `idOrSlug` params accept either.
+- DTO field names are flat (`productId`, `merchantId`, `partId`,
+  `deviceModelId`, `ownerId`).
 
 ### Error format
-
-NestJS default exception shape, kept consistent:
 
 ```json
 { "statusCode": 400, "message": ["price must not be less than 0"], "error": "Bad Request", "timestamp": "2026-11-29T00:00:00.000Z", "path": "/offers" }
 ```
 
-Use standard codes: `400` validation, `401` unauthenticated, `403` forbidden (role/ownership), `404` not found, `409` conflict (e.g. duplicate offer for product+merchant).
+Codes: `400` validation, `401` unauthenticated, `403` forbidden
+(role/ownership/unapproved), `404` not found, `409` conflict.
 
 ### Pagination
 
-List endpoints accept `page` (≥1, default 1) and `limit` (1–100, default 20) and return:
+List endpoints accept `page` (≥1, default 1) and `limit` (1–100, default 20)
+and return a flat shape:
 
 ```json
-{ "data": [...], "meta": { "page": 1, "limit": 20, "total": 137 } }
+{ "data": [...], "total": 137, "page": 1, "limit": 20, "totalPages": 7 }
 ```
+
+Note: `forbidNonWhitelisted` is on — unknown query/body fields return 400.
+Clients must send only documented params.
 
 ## Role rules
 
 | Route group | Access |
 |---|---|
 | `POST /auth/register`, `POST /auth/login` | Public |
-| `GET /auth/me` | Any authenticated user |
-| `POST /merchants/applications` | Authenticated (`customer` or `merchant` role) |
-| `GET /merchants/applications/me` | Authenticated owner |
-| `GET /merchants/:id` (public profile) | Public — **must exclude** private verification data (there is none in schema yet; keep `owner` ref and internal fields out of public serializer) |
-| `POST /offers` | Authenticated, role `merchant`, merchant `status === approved`, and merchant owned by caller |
-| `PATCH /offers/:id`, `POST /offers/:id/deactivate` | Same as above **plus** offer.merchant.owner === caller |
-| `GET /compatibility` lookups | Public |
-| `POST /compatibility`, `PATCH /compatibility/:id` | Admin only (merchant-submitted compat is created via merchant flow or admin review — see note) |
-| `GET /admin/merchants`, `PATCH /admin/merchants/:id/status` | Admin only |
-| `GET /admin/compatibilities`, `PATCH /admin/compatibilities/:id/review` | Admin only |
+| `GET /auth/me`, `GET /users/me` | Any authenticated user |
+| `POST /merchants/applications`, `GET /merchants/applications/me` | Authenticated |
+| `GET /merchants`, `GET /merchants/:idOrSlug` | Public (approved only, public fields) |
+| `POST /offers`, `PATCH /offers/:id`, `GET /offers/mine` | Auth + `merchant` role + approved merchant + ownership |
+| `GET /offers?product=` | Public |
+| `GET /compatibility`, `GET /compatibility/device-models/:id/parts` | Public |
+| `GET /admin/*` | Auth + `admin` role |
 
-Notes / decisions to confirm with Person 1:
-
-- `POST /auth/register` must **not** accept `role: admin` or `role: merchant` from the public — restrict to `customer`; merchant access comes through the application flow. `RegisterDto.role` needs constraining.
-- Offer create: `status` may only be `active`/`inactive` and only when merchant is approved; server must force `merchantId` from the caller's merchant, ignoring client-supplied value.
-- Suspended/rejected/pending merchants: cannot create/edit offers; their existing offers must be excluded from public reads (Person 1's queries filter on merchant status).
-- Compatibility `status` semantics: `confirmed` requires admin review (`reviewedBy`, `reviewedAt` set); merchants may only submit `merchant_reported`.
-
-## Endpoints — Person 2
+## Endpoints — Person 2 (implemented)
 
 ### Auth
 
-| Method & path | Auth | Body → Response |
-|---|---|---|
-| `POST /auth/register` | Public | `RegisterDto` → `201 { user }` (password hashed with bcrypt, role forced to `customer`) |
-| `POST /auth/login` | Public | `LoginDto` → `200 { accessToken, user: { id, email, role, status } }`; `401` on bad credentials; `403` if user suspended |
-| `GET /auth/me` | Bearer | → `200 { id, email, role, status, fullName?, phone? }` |
+| Method & path | Body → Response |
+|---|---|
+| `POST /auth/register` | `{email, password, fullName, phone?}` → `201` public user (role forced `customer`, bcrypt hash) |
+| `POST /auth/login` | `{email, password}` → `200 {accessToken, user}`; `401` bad credentials; `403` suspended |
+| `GET /auth/me` | Bearer → current public user |
+| `GET /users/me` | Bearer → same as `/auth/me` |
 
 ### Merchant application & admin moderation
 
-| Method & path | Auth | Body → Response |
+| Method & path | Access | Notes |
 |---|---|---|
-| `POST /merchants/applications` | Bearer (customer/merchant) | `CreateMerchantDto` minus `ownerId`/`status` (server sets `owner` = caller, `status` = `pending`) → `201 Merchant` |
-| `GET /merchants/applications/me` | Bearer | → caller's merchant(s) incl. `status` |
-| `GET /admin/merchants?status=pending&page&limit` | Admin | → paginated merchants |
-| `PATCH /admin/merchants/:id/status` | Admin | `SetMerchantStatusDto { status, reason? }` → updated merchant; `approved`/`rejected`/`suspended` allowed |
+| `POST /merchants/applications` | Bearer | `ApplyMerchantDto` (name required; `owner`/`status`/`slug` set server-side, `status=pending`). `409` if a pending/approved application already exists |
+| `GET /merchants/applications/me` | Bearer | Caller's merchant docs incl. `status` |
+| `GET /admin/merchants?status=&page=&limit=` | Admin | Paginated, all statuses |
+| `PATCH /admin/merchants/:id/status` | Admin | `{status, reason?}` → updated merchant. `reason` accepted but not persisted (no schema field) |
 
 ### Merchant offer management
 
-| Method & path | Auth | Body → Response |
+| Method & path | Access | Notes |
 |---|---|---|
-| `POST /offers` | Bearer merchant (approved, owner) | `CreateOfferDto` (`merchantId` ignored/overridden) → `201 Offer`; `409` if offer already exists for product+merchant (unique index) |
-| `PATCH /offers/:id` | Bearer merchant (owner of offer's merchant) | `UpdateOfferDto` → updated offer; `403` if not owner; `404` if missing |
-| `POST /offers/:id/deactivate` | Bearer merchant (owner) | → sets `status: inactive`; alternative: `PATCH /offers/:id` with `{ status: "inactive" }` — pick one, keep both out to avoid confusion |
-| `GET /offers/mine` | Bearer merchant | → caller's offers (all statuses) for management UI |
+| `POST /offers` | Merchant (approved, owner) | `MerchantOfferDto` (`productId` required, `merchantId` not accepted — server derives it). `409` on duplicate product+merchant offer |
+| `PATCH /offers/:id` | Merchant owner | `UpdateOfferDto`; `status: "inactive"` deactivates. `403` for other merchants' offers; non-approved merchants cannot set `status: active` |
+| `GET /offers/mine` | Merchant | Caller's offers, all statuses, newest first |
+| `GET /offers?product=<idOrSlug>` | Public | Active offers from approved merchants only; `condition`, `availability`, `sort` (`price_asc`/`price_desc`/`newest`) |
 
 ### Compatibility
 
-| Method & path | Auth | Body → Response |
+| Method & path | Access | Notes |
 |---|---|---|
-| `GET /compatibility?deviceModelId=&partId=` | Public | → compatibility record incl. `status` and `notes`; part/deviceModel populated or summarized |
-| `GET /compatibility/device-models/:id/parts` | Public | → parts compatible with a device model, each with evidence `status` — `merchant_reported`/`community_reported` must be visibly unverified |
-| `POST /compatibility` | Admin (or approved merchant submitting own report — decide) | `CreateCompatibilityDto` → `201`; merchant-submitted forced to `status: merchant_reported`, `source: merchant` |
-| `PATCH /compatibility/:id` | Admin | `UpdateCompatibilityDto` / `ReviewCompatibilityDto` → sets `status`, `reviewedBy`, `reviewedAt`, `notes` |
-| `GET /admin/compatibilities?status=merchant_reported` | Admin | → paginated review queue |
+| `GET /compatibility?deviceModelId=&partId=` | Public | At least one param required; returns records with populated part + deviceModel and evidence `status` |
+| `GET /compatibility/device-models/:deviceModelId/parts` | Public | Parts compatible with a device model, each with `status` — `merchant_reported`/`community_reported` are visibly unverified |
+| `GET /admin/compatibilities?status=&page=&limit=` | Admin | Review queue (e.g. `status=merchant_reported`) |
+| `POST /admin/compatibilities` | Admin | `CreateCompatibilityDto`; validates part is a `spare_part` product and device model exists; `409`-style `400` on duplicate pair |
+| `PATCH /admin/compatibilities/:id/review` | Admin | `ReviewCompatibilityDto {status, notes?}` → sets `status`, `reviewedBy`, `reviewedAt` |
 
-## Open items to settle with Person 1
+## Person 1 public routes (for reference)
 
-1. Whether merchants can self-submit compatibility records (`source: merchant`) or only admins create them.
-2. Public merchant profile serializer — confirm which fields are public (`name`, `nameAr`, `city`, `type`, public contact?) vs private.
-3. Whether `DeactivateOffer` is a dedicated route or just `PATCH` with `status: inactive` (recommend PATCH only).
-4. Confirm Person 1's public offer queries exclude offers whose merchant is not `approved`.
+- `GET /categories`, `GET /categories/:idOrSlug`
+- `GET /catalog`, `GET /catalog/:idOrSlug`, `GET /catalog/device-models`
+- `GET /search?q=&categoryId=&brand=&type=&condition=&availability=&sort=&page=&limit=`
+- `GET /merchants`, `GET /merchants/:idOrSlug`
+
+All list endpoints return the flat pagination shape above.
+
+## Open items
+
+1. Whether merchants may self-submit compatibility records — currently admin-only.
+2. `SetMerchantStatusDto.reason` is accepted but has no schema field to persist.
+3. JWTs are stateless — suspending a *user* doesn't revoke existing tokens (merchant suspension does hide offers immediately since public queries filter on merchant status).

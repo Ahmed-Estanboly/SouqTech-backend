@@ -13,12 +13,14 @@ import { OffersModule } from './offers/offers.module.js';
 import { SearchModule } from './search/search.module.js';
 import { CompatibilityModule } from './compatibility/compatibility.module.js';
 import { AdminModule } from './admin/admin.module.js';
+import { CommonModule } from './common/common.module.js';
 import { validateEnv } from './config/env.validation.js';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter.js';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }),
+    CommonModule,
     MongooseModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
