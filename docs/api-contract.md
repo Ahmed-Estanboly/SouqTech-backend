@@ -65,7 +65,7 @@ Clients must send only documented params.
 | `POST /merchants/applications` | Bearer | `ApplyMerchantDto` (name required; `owner`/`status`/`slug` set server-side, `status=pending`). `409` if a pending/approved application already exists |
 | `GET /merchants/applications/me` | Bearer | Caller's merchant docs incl. `status` |
 | `GET /admin/merchants?status=&page=&limit=` | Admin | Paginated, all statuses |
-| `PATCH /admin/merchants/:id/status` | Admin | `{status, reason?}` → updated merchant. `reason` accepted but not persisted (no schema field) |
+| `PATCH /admin/merchants/:id/status` | Admin | `{status, reason?}` → updated merchant; `reason` persisted as `statusReason`. Approving also grants the owner `merchant` role (admins keep `admin`) |
 
 ### Merchant offer management
 
@@ -98,5 +98,4 @@ All list endpoints return the flat pagination shape above.
 ## Open items
 
 1. Whether merchants may self-submit compatibility records — currently admin-only.
-2. `SetMerchantStatusDto.reason` is accepted but has no schema field to persist.
-3. JWTs are stateless — suspending a *user* doesn't revoke existing tokens (merchant suspension does hide offers immediately since public queries filter on merchant status).
+2. JWTs are stateless — suspending a *user* doesn't revoke existing tokens (merchant suspension does hide offers immediately since public queries filter on merchant status).

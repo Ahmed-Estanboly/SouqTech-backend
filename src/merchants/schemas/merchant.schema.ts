@@ -47,6 +47,9 @@ export class Merchant {
     index: true,
   })
   status: MerchantStatus;
+
+  @Prop({ trim: true })
+  statusReason?: string;
 }
 
 export const MerchantSchema = SchemaFactory.createForClass(Merchant);

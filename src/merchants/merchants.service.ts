@@ -41,13 +41,35 @@ export class MerchantsService {
     return merchants.map((merchant) => merchant._id);
   }
 
-  async findByOwner(ownerId: string): Promise<MerchantDocument | null> {
+  async findByOwner(
+    ownerId: string,
+    status?: MerchantStatus,
+  ): Promise<MerchantDocument | null> {
     if (!Types.ObjectId.isValid(ownerId)) {
       return null;
     }
+    const filter: Record<string, unknown> = {
+      owner: new Types.ObjectId(ownerId),
+    };
+    if (status) {
+      filter.status = status;
+    }
     return this.merchantModel
-      .findOne({ owner: new Types.ObjectId(ownerId) })
+      .findOne(filter)
+      .sort({ createdAt: -1 })
       .exec();
+  }
+
+  async findIdsByOwner(ownerId: string): Promise<Types.ObjectId[]> {
+    if (!Types.ObjectId.isValid(ownerId)) {
+      return [];
+    }
+    const docs = await this.merchantModel
+      .find({ owner: new Types.ObjectId(ownerId) })
+      .select('_id')
+      .lean()
+      .exec();
+    return docs.map((doc) => doc._id);
   }
 
   async findById(id: string | Types.ObjectId): Promise<MerchantDocument> {
@@ -59,10 +81,13 @@ export class MerchantsService {
   }
 
   async apply(ownerId: string, dto: ApplyMerchantDto): Promise<MerchantDocument> {
-    const existing = await this.findByOwner(ownerId);
-    if (existing && BLOCKING_STATUSES.includes(existing.status)) {
+    const blocking = await this.merchantModel.exists({
+      owner: new Types.ObjectId(ownerId),
+      status: { $in: BLOCKING_STATUSES },
+    });
+    if (blocking) {
       throw new ConflictException(
-        `A merchant application already exists with status "${existing.status}"`,
+        'A merchant application already exists with status "pending" or "approved"',
       );
     }
     const slug = await this.uniqueSlug(dto.name);
@@ -133,9 +158,14 @@ export class MerchantsService {
   async setStatus(
     id: string,
     status: MerchantStatus,
+    reason?: string,
   ): Promise<Record<string, unknown>> {
     const merchant = await this.merchantModel
-      .findByIdAndUpdate(id, { status }, { new: true })
+      .findByIdAndUpdate(
+        id,
+        { status, statusReason: reason ?? null },
+        { new: true },
+      )
       .exec();
     if (!merchant) {
       throw new NotFoundException('Merchant not found');

@@ -3,9 +3,16 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Compatibility, CompatibilityDocument } from './schemas/compatibility.schema.js';
 import { CompatibilityQueryDto } from './dto/compatibility-query.dto.js';
+import { CompatibilityStatus } from '../common/enums.js';
 
 const PART_FIELDS = 'name nameAr slug brand partNumber type';
 const DEVICE_MODEL_FIELDS = 'brand brandAr family model modelAr modelNumber';
+
+const EVIDENCE_RANK: Record<CompatibilityStatus, number> = {
+  [CompatibilityStatus.Confirmed]: 0,
+  [CompatibilityStatus.MerchantReported]: 1,
+  [CompatibilityStatus.CommunityReported]: 2,
+};
 
 @Injectable()
 export class CompatibilityService {
@@ -31,10 +38,10 @@ export class CompatibilityService {
       .find(filter)
       .populate({ path: 'part', select: PART_FIELDS })
       .populate({ path: 'deviceModel', select: DEVICE_MODEL_FIELDS })
-      .sort({ status: 1, updatedAt: -1 })
+      .sort({ updatedAt: -1 })
       .lean()
       .exec();
-    return docs.map((doc) =>
+    return this.byEvidenceStrength(docs).map((doc) =>
       this.serialize(doc as unknown as Record<string, unknown>),
     );
   }
@@ -48,14 +55,23 @@ export class CompatibilityService {
     const docs = await this.compatibilityModel
       .find({ deviceModel: new Types.ObjectId(deviceModelId) })
       .populate({ path: 'part', select: PART_FIELDS })
-      .sort({ status: 1, updatedAt: -1 })
+      .sort({ updatedAt: -1 })
       .lean()
       .exec();
     if (docs.length === 0) {
       throw new NotFoundException('No compatible parts found for this device model');
     }
-    return docs.map((doc) =>
+    return this.byEvidenceStrength(docs).map((doc) =>
       this.serialize(doc as unknown as Record<string, unknown>),
+    );
+  }
+
+  private byEvidenceStrength<T extends { status: CompatibilityStatus }>(
+    docs: T[],
+  ): T[] {
+    return [...docs].sort(
+      (a, b) =>
+        (EVIDENCE_RANK[a.status] ?? 99) - (EVIDENCE_RANK[b.status] ?? 99),
     );
   }
 

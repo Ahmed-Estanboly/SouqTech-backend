@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import * as bcrypt from 'bcrypt';
 import { User, UserDocument } from './schemas/user.schema.js';
 import { UserRole, UserStatus } from '../common/enums.js';
@@ -48,6 +48,16 @@ export class UsersService {
       .findOne({ email: email.toLowerCase().trim() })
       .select('+passwordHash')
       .exec();
+  }
+
+  async grantMerchantRole(userId: string): Promise<void> {
+    if (!Types.ObjectId.isValid(userId)) {
+      return;
+    }
+    await this.userModel.updateOne(
+      { _id: new Types.ObjectId(userId), role: { $ne: UserRole.Admin } },
+      { $set: { role: UserRole.Merchant } },
+    );
   }
 
   async findById(id: string): Promise<PublicUser> {

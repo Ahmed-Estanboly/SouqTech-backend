@@ -6,7 +6,8 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { MerchantsService } from '../merchants/merchants.service.js';
-import { ProductType } from '../common/enums.js';
+import { UsersService } from '../users/users.service.js';
+import { MerchantStatus, ProductType } from '../common/enums.js';
 import { PaginatedResult } from '../common/dto/pagination.dto.js';
 import { SetMerchantStatusDto } from './dto/set-merchant-status.dto.js';
 import { CreateCompatibilityDto } from '../compatibility/dto/create-compatibility.dto.js';
@@ -36,6 +37,7 @@ const COMPAT_POPULATE = [
 export class AdminService {
   constructor(
     private readonly merchantsService: MerchantsService,
+    private readonly usersService: UsersService,
     @InjectModel(Compatibility.name)
     private compatibilityModel: Model<CompatibilityDocument>,
     @InjectModel(Product.name) private productModel: Model<ProductDocument>,
@@ -47,8 +49,18 @@ export class AdminService {
     return this.merchantsService.listForAdmin(query);
   }
 
-  setMerchantStatus(id: string, dto: SetMerchantStatusDto) {
-    return this.merchantsService.setStatus(id, dto.status);
+  async setMerchantStatus(id: string, dto: SetMerchantStatusDto) {
+    const merchant = await this.merchantsService.setStatus(
+      id,
+      dto.status,
+      dto.reason,
+    );
+    if (dto.status === MerchantStatus.Approved && merchant.owner) {
+      await this.usersService.grantMerchantRole(
+        (merchant.owner as Types.ObjectId).toString(),
+      );
+    }
+    return merchant;
   }
 
   async listCompatibilities(

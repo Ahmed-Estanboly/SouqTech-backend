@@ -139,12 +139,14 @@ export class OffersService {
   }
 
   async listMine(user: AuthUser): Promise<Record<string, unknown>[]> {
-    const merchant = await this.merchantsService.findByOwner(user.userId);
-    if (!merchant) {
+    const merchantIds = await this.merchantsService.findIdsByOwner(
+      user.userId,
+    );
+    if (merchantIds.length === 0) {
       return [];
     }
     const offers = await this.offerModel
-      .find({ merchant: merchant._id })
+      .find({ merchant: { $in: merchantIds } })
       .sort({ updatedAt: -1 })
       .lean()
       .exec();
@@ -154,7 +156,10 @@ export class OffersService {
   }
 
   private async requireApprovedMerchant(userId: string) {
-    const merchant = await this.merchantsService.findByOwner(userId);
+    const merchant = await this.merchantsService.findByOwner(
+      userId,
+      MerchantStatus.Approved,
+    );
     if (!merchant) {
       throw new NotFoundException('Merchant profile not found');
     }
