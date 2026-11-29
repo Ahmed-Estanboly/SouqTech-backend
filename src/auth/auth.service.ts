@@ -12,6 +12,11 @@ import { LoginDto } from './dto/login.dto.js';
 
 @Injectable()
 export class AuthService {
+  private static readonly DUMMY_HASH = bcrypt.hashSync(
+    'timing-safe-dummy-password',
+    10,
+  );
+
   constructor(
     private readonly usersService: UsersService,
     private readonly jwtService: JwtService,
@@ -32,7 +37,11 @@ export class AuthService {
     user: PublicUser;
   }> {
     const user = await this.usersService.findByEmail(dto.email);
-    if (!user || !(await bcrypt.compare(dto.password, user.passwordHash))) {
+    const passwordMatches = await bcrypt.compare(
+      dto.password,
+      user?.passwordHash ?? AuthService.DUMMY_HASH,
+    );
+    if (!user || !passwordMatches) {
       throw new UnauthorizedException('Invalid credentials');
     }
     if (user.status === UserStatus.Suspended) {
