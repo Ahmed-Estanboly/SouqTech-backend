@@ -1,12 +1,44 @@
 import { ValidationPipe } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import helmet from 'helmet';
 import { AppModule } from './app.module.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+  const config = app.get(ConfigService);
+
+  app.use(helmet());
+
+  const corsOrigins = config.get<string>('CORS_ORIGINS');
+  app.enableCors({
+    origin: corsOrigins
+      ? corsOrigins.split(',').map((o) => o.trim())
+      : true,
+    credentials: true,
+  });
+
   app.useGlobalPipes(
-    new ValidationPipe({ whitelist: true, transform: true }),
+    new ValidationPipe({
+      whitelist: true,
+      transform: true,
+      forbidNonWhitelisted: true,
+    }),
   );
-  await app.listen(process.env.PORT ?? 3000);
+
+  const swaggerConfig = new DocumentBuilder()
+    .setTitle('SouqTech API')
+    .setDescription('Multi-vendor electronics catalogue backend')
+    .setVersion('0.1.0')
+    .addBearerAuth()
+    .build();
+  const document = SwaggerModule.createDocument(app, swaggerConfig);
+  SwaggerModule.setup('docs', app, document);
+
+  app.enableShutdownHooks();
+
+  const port = config.get<number>('PORT') ?? 3000;
+  await app.listen(port);
 }
 await bootstrap();

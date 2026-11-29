@@ -1,16 +1,18 @@
-import { Type } from 'class-transformer';
 import {
   IsEnum,
-  IsInt,
   IsMongoId,
   IsOptional,
   IsString,
-  Max,
-  Min,
 } from 'class-validator';
-import { AvailabilityStatus, OfferCondition, ProductType } from '../../common/enums.js';
+import {
+  AvailabilityStatus,
+  OfferCondition,
+  ProductSort,
+  ProductType,
+} from '../../common/enums.js';
+import { PaginationDto } from '../../common/dto/pagination.dto.js';
 
-export class SearchQueryDto {
+export class SearchQueryDto extends PaginationDto {
   @IsOptional()
   @IsString()
   q?: string;
@@ -36,19 +38,6 @@ export class SearchQueryDto {
   availability?: AvailabilityStatus;
 
   @IsOptional()
-  @IsString()
-  sort?: 'relevance' | 'price_asc' | 'price_desc' | 'newest';
-
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  page?: number;
-
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(100)
-  limit?: number;
+  @IsEnum(ProductSort)
+  sort?: ProductSort;
 }
