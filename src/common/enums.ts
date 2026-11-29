@@ -53,3 +53,16 @@ export enum CompatibilitySource {
   Admin = 'admin',
   Import = 'import',
 }
+
+export enum ProductSort {
+  Relevance = 'relevance',
+  PriceAsc = 'price_asc',
+  PriceDesc = 'price_desc',
+  Newest = 'newest',
+}
+
+export enum OfferSort {
+  PriceAsc = 'price_asc',
+  PriceDesc = 'price_desc',
+  Newest = 'newest',
+}

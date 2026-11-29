@@ -65,3 +65,5 @@ ProductSchema.index(
   },
   { name: 'product_search_text' },
 );
+
+ProductSchema.index({ category: 1, type: 1, isActive: 1 });
