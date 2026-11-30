@@ -12,7 +12,7 @@ import {
 import { Product, ProductDocument } from '../catalog/schemas/product.schema.js';
 
 const PRODUCT_SELECT =
-  'name nameAr slug brand brandAr category type modelNumber partNumber catalogCode image summary released comparisonGroup specifications specs';
+  'name nameAr slug brand brandAr category type modelNumber partNumber catalogCode images summary released comparisonGroup specifications specs';
 
 @Injectable()
 export class ComparisonsService {

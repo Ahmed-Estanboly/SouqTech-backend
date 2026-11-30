@@ -9,6 +9,7 @@ import {
   ProductType,
   UserRole,
 } from '../common/enums.js';
+import { DEVICE_IMAGES, PART_IMAGES } from './device-images.js';
 
 export const SEED_PASSWORD = 'Password123!';
 export const SEED_ADMIN_PASSWORD = 'Admin@12345';
@@ -26,7 +27,7 @@ export interface SeedDeviceModelEntry {
   specifications?: GenSpecs;
   catalogCode?: string;
   year?: number;
-  image?: string;
+  images?: string[];
 }
 
 export interface SeedProductEntry {
@@ -45,7 +46,7 @@ export interface SeedProductEntry {
   summary?: string;
   catalogCode?: string;
   released?: number;
-  image?: string;
+  images?: string[];
   comparisonGroup?: string;
 }
 
@@ -853,6 +854,11 @@ function buildDeviceIntelligenceCatalogue(): {
     notes: c.notes,
   }));
 
+  const deviceModels: SeedDeviceModelEntry[] = DI_DEVICE_MODELS.map((d) => ({
+    ...d,
+    images: DEVICE_IMAGES[d.key],
+  }));
+
   for (const part of DI_PARTS) {
     products.push({
       slug: part.slug,
@@ -866,6 +872,7 @@ function buildDeviceIntelligenceCatalogue(): {
       deviceModelKey: part.deviceModelKey,
       aliases: part.aliases,
       specifications: part.specifications,
+      images: PART_IMAGES[part.slug],
     });
 
     const h = hash32(part.slug);
@@ -895,7 +902,7 @@ function buildDeviceIntelligenceCatalogue(): {
   }
 
   return {
-    deviceModels: DI_DEVICE_MODELS,
+    deviceModels,
     products,
     offers,
     compatibilities,
@@ -1185,7 +1192,10 @@ export const seedCategories = [
     nameAr: 'حواسيب محمولة',
     productTypes: [ProductType.Device],
     comparisonGroup: 'laptops',
-    image: 'https://placehold.co/800x450/e2e8f0/475569?text=Laptops',
+    images: [
+    "https://live.staticflickr.com/3287/2885312134_cf031c3b8d.jpg",
+    "https://live.staticflickr.com/8809/17783465600_08cd924dff_b.jpg",
+  ],
     blurb: 'Compare laptops from verified merchants across Damascus and beyond.',
   },
   {
@@ -1194,7 +1204,10 @@ export const seedCategories = [
     nameAr: 'هواتف ذكية',
     productTypes: [ProductType.Device],
     comparisonGroup: 'smartphones',
-    image: 'https://placehold.co/800x450/e2e8f0/475569?text=Smartphones',
+    images: [
+    "https://live.staticflickr.com/671/21135682726_f8f6da6372_b.jpg",
+    "https://live.staticflickr.com/3834/19081088700_ccd6f065cc_b.jpg",
+  ],
     blurb: 'The latest phones with offers from approved stores.',
   },
   {
@@ -1203,7 +1216,10 @@ export const seedCategories = [
     nameAr: 'أجهزة لوحية',
     productTypes: [ProductType.Device],
     comparisonGroup: 'tablets',
-    image: 'https://placehold.co/800x450/e2e8f0/475569?text=Tablets',
+    images: [
+    "https://live.staticflickr.com/2861/9176992674_887515e2a4_b.jpg",
+    "https://live.staticflickr.com/5264/5756358063_4275d512cc_b.jpg",
+  ],
     blurb: 'Tablets for work, study, and entertainment.',
   },
   {
@@ -1212,7 +1228,10 @@ export const seedCategories = [
     nameAr: 'معالجات',
     productTypes: [ProductType.Device],
     comparisonGroup: 'processors',
-    image: 'https://placehold.co/800x450/e2e8f0/475569?text=Processors',
+    images: [
+    "https://live.staticflickr.com/64/153056995_5ef8b01016_b.jpg",
+    "https://live.staticflickr.com/76/153062318_55699b478b_b.jpg",
+  ],
     blurb: 'Desktop and laptop CPUs from budget to flagship.',
   },
   {
@@ -1221,7 +1240,10 @@ export const seedCategories = [
     nameAr: 'كروت شاشة',
     productTypes: [ProductType.Device],
     comparisonGroup: 'graphics-cards',
-    image: 'https://placehold.co/800x450/e2e8f0/475569?text=Graphics+Cards',
+    images: [
+    "https://live.staticflickr.com/3558/3570060270_c3006717c3_b.jpg",
+    "https://live.staticflickr.com/4785/40886287482_6c1809ac4e_b.jpg",
+  ],
     blurb: 'GPUs for gaming, rendering, and AI workloads.',
   },
   {
@@ -1230,7 +1252,10 @@ export const seedCategories = [
     nameAr: 'ذاكرة عشوائية',
     productTypes: [ProductType.Device],
     comparisonGroup: 'memory',
-    image: 'https://placehold.co/800x450/e2e8f0/475569?text=Memory',
+    images: [
+    "https://live.staticflickr.com/8186/8104769811_06c82ebdc5.jpg",
+    "https://live.staticflickr.com/2567/3836700346_44a3053f35_b.jpg",
+  ],
     blurb: 'DDR4 and DDR5 RAM kits for every build.',
   },
   {
@@ -1239,7 +1264,10 @@ export const seedCategories = [
     nameAr: 'أجهزة تخزين',
     productTypes: [ProductType.Device],
     comparisonGroup: 'storage',
-    image: 'https://placehold.co/800x450/e2e8f0/475569?text=Storage',
+    images: [
+    "https://live.staticflickr.com/65535/52975279526_7d4b460904_b.jpg",
+    "https://live.staticflickr.com/5316/7072709381_6355560b8b_b.jpg",
+  ],
     blurb: 'NVMe SSDs, SATA drives, and desktop hard drives.',
   },
   {
@@ -1248,7 +1276,10 @@ export const seedCategories = [
     nameAr: 'شاشات عرض',
     productTypes: [ProductType.Device],
     comparisonGroup: 'monitors',
-    image: 'https://placehold.co/800x450/e2e8f0/475569?text=Monitors',
+    images: [
+    "https://live.staticflickr.com/5006/5371825855_ceb37a5692_b.jpg",
+    "https://live.staticflickr.com/3293/3126952638_de8f1c04d0_b.jpg",
+  ],
     blurb: 'Gaming, office, and ultrawide displays.',
   },
   {
@@ -1258,7 +1289,10 @@ export const seedCategories = [
     parentSlug: 'laptops',
     productTypes: [ProductType.SparePart],
     comparisonGroup: 'laptop-spare-parts',
-    image: 'https://placehold.co/800x450/e2e8f0/475569?text=Laptop+Parts',
+    images: [
+    "https://live.staticflickr.com/5044/5235482723_179d434503_b.jpg",
+    "https://live.staticflickr.com/4009/4283747806_2e34b3e4c6_b.jpg",
+  ],
     blurb: 'Genuine batteries, displays, and components for laptops.',
   },
   {
@@ -1268,7 +1302,9 @@ export const seedCategories = [
     parentSlug: 'smartphones',
     productTypes: [ProductType.SparePart],
     comparisonGroup: 'phone-spare-parts',
-    image: 'https://placehold.co/800x450/e2e8f0/475569?text=Phone+Parts',
+    images: [
+    "https://live.staticflickr.com/4602/25807632158_4169296e2a_b.jpg",
+  ],
     blurb: 'Replacement parts for popular phone models.',
   },
   {
@@ -1278,7 +1314,10 @@ export const seedCategories = [
     parentSlug: 'tablets',
     productTypes: [ProductType.SparePart],
     comparisonGroup: 'tablet-accessories',
-    image: 'https://placehold.co/800x450/e2e8f0/475569?text=Tablet+Accessories',
+    images: [
+    "https://live.staticflickr.com/7736/17390876935_54a150fb85_b.jpg",
+    "https://live.staticflickr.com/7377/9837653433_410824ec75_b.jpg",
+  ],
     blurb: 'Chargers, cases, and accessories for tablets.',
   },
 ];

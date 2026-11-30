@@ -67,8 +67,8 @@ export class Product {
   @Prop({ min: 1990, max: 2100 })
   released?: number;
 
-  @Prop({ trim: true })
-  image?: string;
+  @Prop({ type: [String], default: [] })
+  images: string[];
 
   @Prop({ trim: true, index: true })
   comparisonGroup?: string;

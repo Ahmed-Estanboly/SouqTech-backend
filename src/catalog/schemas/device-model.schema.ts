@@ -38,8 +38,8 @@ export class DeviceModel {
   @Prop({ min: 1990, max: 2100 })
   year?: number;
 
-  @Prop({ trim: true })
-  image?: string;
+  @Prop({ type: [String], default: [] })
+  images: string[];
 
   @Prop({ default: true })
   isActive: boolean;

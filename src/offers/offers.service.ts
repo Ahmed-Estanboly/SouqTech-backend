@@ -22,7 +22,7 @@ const MERCHANT_PUBLIC_FIELDS =
   'name nameAr slug description city district address phone website type specialties verified services createdAt updatedAt';
 
 const OFFER_PRODUCT_FIELDS =
-  'name nameAr slug brand brandAr category type modelNumber partNumber catalogCode image summary released comparisonGroup specifications specs';
+  'name nameAr slug brand brandAr category type modelNumber partNumber catalogCode images summary released comparisonGroup specifications specs';
 
 @Injectable()
 export class OffersService {

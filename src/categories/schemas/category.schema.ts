@@ -28,8 +28,8 @@ export class Category {
   @Prop({ trim: true })
   comparisonGroup?: string;
 
-  @Prop({ trim: true })
-  image?: string;
+  @Prop({ type: [String], default: [] })
+  images: string[];
 
   @Prop({ trim: true })
   blurb?: string;

@@ -99,12 +99,12 @@ export class CatalogService {
       .populate({
         path: 'category',
         select:
-          'name nameAr slug parent productTypes comparisonGroup image blurb',
+          'name nameAr slug parent productTypes comparisonGroup images blurb',
       })
       .populate({
         path: 'deviceModel',
         select:
-          'brand brandAr family model modelAr modelNumber catalogCode year image aliases specifications',
+          'brand brandAr family model modelAr modelNumber catalogCode year images aliases specifications',
       })
       .lean()
       .exec();
@@ -189,7 +189,7 @@ export class CatalogService {
       .populate({
         path: 'part',
         select:
-          'name nameAr slug brand brandAr type modelNumber partNumber catalogCode image summary released comparisonGroup specifications specs isActive',
+          'name nameAr slug brand brandAr type modelNumber partNumber catalogCode images summary released comparisonGroup specifications specs isActive',
       })
       .lean()
       .exec();
@@ -402,7 +402,7 @@ export class CatalogService {
                       parent: 1,
                       productTypes: 1,
                       comparisonGroup: 1,
-                      image: 1,
+                      images: 1,
                       blurb: 1,
                     },
                   },
@@ -430,7 +430,7 @@ export class CatalogService {
                       modelNumber: 1,
                       catalogCode: 1,
                       year: 1,
-                      image: 1,
+                      images: 1,
                       aliases: 1,
                       specifications: 1,
                     },
@@ -475,7 +475,7 @@ export class CatalogService {
                 summary: 1,
                 catalogCode: 1,
                 released: 1,
-                image: 1,
+                images: 1,
                 comparisonGroup: 1,
                 isActive: 1,
                 createdAt: 1,

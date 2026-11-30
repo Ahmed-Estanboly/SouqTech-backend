@@ -144,7 +144,7 @@ async function seed() {
           d.catalogCode ??
           `DM-${key.toUpperCase().replace(/[^A-Z0-9]+/g, '-')}`,
         year: d.year ?? yearFromModelNumber(d.modelNumber) ?? 2025,
-        image: d.image ?? placeholderImage(d.model ?? d.modelAr ?? key),
+        images: d.images ?? [placeholderImage(d.model ?? d.modelAr ?? key)],
         ...rest,
         category: categoryIds.get(categorySlug),
       }),
@@ -166,7 +166,7 @@ async function seed() {
         catalogCode: p.catalogCode ?? catalogCodeFor(p.slug),
         released:
           p.released ?? yearFromModelNumber(p.modelNumber) ?? 2025,
-        image: p.image ?? placeholderImage(p.name),
+        images: p.images ?? [placeholderImage(p.name)],
         comparisonGroup:
           p.comparisonGroup ?? categoryComparisonGroup.get(categorySlug) ?? categorySlug,
         ...rest,

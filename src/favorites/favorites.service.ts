@@ -23,7 +23,7 @@ export class FavoritesService {
         path: 'product',
         match: { isActive: true },
         select:
-          'name nameAr slug brand brandAr category type modelNumber partNumber catalogCode image summary released comparisonGroup specifications specs',
+          'name nameAr slug brand brandAr category type modelNumber partNumber catalogCode images summary released comparisonGroup specifications specs',
       })
       .sort({ createdAt: -1 })
       .lean()
