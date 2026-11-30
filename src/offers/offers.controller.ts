@@ -23,6 +23,7 @@ import { JwtAuthGuard } from '../common/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../common/guards/roles.guard.js';
 import { Roles } from '../common/decorators/roles.decorator.js';
 import { UserRole } from '../common/enums.js';
+import { PaginationDto } from '../common/dto/pagination.dto.js';
 
 @ApiTags('offers')
 @Controller('offers')
@@ -33,9 +34,11 @@ export class OffersController {
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.Merchant)
-  @ApiOperation({ summary: 'List the current merchant’s offers (all statuses)' })
-  mine(@CurrentUser() user: AuthUser) {
-    return this.offersService.listMine(user);
+  @ApiOperation({
+    summary: 'List the current merchant’s offers (paginated, all statuses)',
+  })
+  mine(@CurrentUser() user: AuthUser, @Query() query: PaginationDto) {
+    return this.offersService.listMine(user, query);
   }
 
   @Get()

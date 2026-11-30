@@ -62,7 +62,7 @@ returns `429` when the limit is exceeded (100 req/min per IP globally,
 | `GET /comparisons`, `POST /comparisons`, `DELETE /comparisons/:id` | Any authenticated user |
 | `POST /reports`, `GET /reports/mine` | Any authenticated user |
 | `POST /merchants/applications`, `GET /merchants/applications/me` | Authenticated |
-| `GET /merchants`, `GET /merchants/:idOrSlug` | Public (approved only, public fields) |
+| `GET /merchants`, `GET /merchants/:idOrSlug` | Public (approved only, public fields; directory capped at 200) |
 | `POST /offers`, `PATCH /offers/:id`, `GET /offers/mine` | Auth + `merchant` role + approved merchant + ownership |
 | `GET /offers?product=` | Public |
 | `GET /compatibility`, `GET /compatibility/device-models/:id/parts` | Public |
@@ -102,6 +102,11 @@ returns `429` when the limit is exceeded (100 req/min per IP globally,
 | `GET /merchants/applications/me` | Bearer | Caller's merchant docs incl. `status` |
 | `GET /admin/merchants?status=&page=&limit=` | Admin | Paginated, all statuses |
 | `PATCH /admin/merchants/:id/status` | Admin | `{status, reason?}` → updated merchant; `reason` persisted as `statusReason`. Approving also grants the owner `merchant` role (admins keep `admin`) |
+| `GET /admin/users?q=&role=&status=&page=&limit=` | Admin | Paginated; `q` matches email/fullName; password fields never returned |
+| `GET /admin/products?q=&type=&isActive=&page=&limit=` | Admin | Paginated; `q` matches name/nameAr/slug/brand/model+part numbers/catalogCode/aliases; `isActive=true|false` |
+| `GET /admin/device-models?page=&limit=` | Admin | Paginated, all device models |
+| `GET /admin/offers?status=&merchantId=&page=&limit=` | Admin | Paginated; merchant + product populated (public fields) |
+| `GET /admin/reports?status=&page=&limit=` | Admin | Paginated; `status` ∈ `open`/`reviewed`/`resolved`/`dismissed`; reporter populated |
 
 ### Merchant offer management
 
@@ -109,19 +114,20 @@ returns `429` when the limit is exceeded (100 req/min per IP globally,
 |---|---|---|
 | `POST /offers` | Merchant (approved, owner) | `MerchantOfferDto` (`productId` required, `merchantId` not accepted — server derives it). `409` on duplicate product+merchant offer |
 | `PATCH /offers/:id` | Merchant owner | `UpdateOfferDto`; `status: "inactive"` deactivates. `403` for other merchants' offers; non-approved merchants cannot set `status: active` |
-| `GET /offers/mine` | Merchant | Caller's offers, all statuses, newest first |
-| `GET /offers?product=<idOrSlug>` | Public | Active offers from approved merchants only; `condition`, `availability`, `sort` (`price_asc`/`price_desc`/`newest`) |
+| `GET /offers/mine?page=&limit=` | Merchant | Caller's offers, all statuses — **paginated** `PaginatedResult` (shape changed from array; frontend `getMyOffers` must consume the envelope) |
+| `GET /offers?product=<idOrSlug>` | Public | Active offers from approved merchants only; **bare array**, hard-capped at 100; `condition`, `availability`, `sort` (`price_asc`/`price_desc`/`newest`). `page`/`limit` accepted but not applied on this branch |
+| `GET /offers` (no `product`) | Public | All active offers from approved merchants — `PaginatedResult` |
 
 ### Compatibility
 
 | Method & path | Access | Notes |
 |---|---|---|
-| `GET /compatibility?deviceModelId=&partId=` | Public | At least one param required; returns records with populated part + deviceModel and evidence `status` |
-| `GET /compatibility/device-models/:deviceModelId/parts` | Public | Parts compatible with a device model, each with `status` — `merchant_reported`/`community_reported` are visibly unverified |
+| `GET /compatibility?deviceModelId=&partId=&limit=` | Public | At least one id param required; **bare array** capped at 100 (`limit` ≤ 100); returns records with populated part + deviceModel and evidence `status` |
+| `GET /compatibility/device-models/:deviceModelId/parts` | Public | Parts compatible with a device model, each with `status` — `merchant_reported`/`community_reported` are visibly unverified; capped at 100 |
 | `GET /admin/compatibilities?status=&page=&limit=` | Admin | Review queue (e.g. `status=merchant_reported`) |
 | `POST /admin/compatibilities` | Admin | `CreateCompatibilityDto`; validates part is a `spare_part` product and device model exists; `409`-style `400` on duplicate pair |
 | `PATCH /admin/compatibilities/:id/review` | Admin | `ReviewCompatibilityDto {status, notes?}` → sets `status`, `reviewedBy`, `reviewedAt` |
-| `GET /admin/audit-logs?limit=` | Admin | Recent audit entries (`actor` populated, newest first, max 200) |
+| `GET /admin/audit-logs?entityType=&actorId=&page=&limit=` | Admin | Paginated (default limit 50, max 200); `entityType` matches the action prefix (e.g. `offer` → `offer.*`); `actor` populated |
 
 ## Person 1 public routes (for reference)
 
