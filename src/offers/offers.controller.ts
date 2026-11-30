@@ -44,6 +44,9 @@ export class OffersController {
       'List active offers for a product from approved merchants (comparison)',
   })
   findAll(@Query() query: PublicOffersQueryDto) {
+    if (!query.product) {
+      return this.offersService.listActiveOffers(query);
+    }
     return this.offersService.findActiveForProduct(query.product, query);
   }
 

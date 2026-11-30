@@ -4,10 +4,12 @@ import {
   OfferCondition,
   OfferSort,
 } from '../../common/enums.js';
+import { PaginationDto } from '../../common/dto/pagination.dto.js';
 
-export class PublicOffersQueryDto {
+export class PublicOffersQueryDto extends PaginationDto {
+  @IsOptional()
   @IsString()
-  product: string;
+  product?: string;
 
   @IsOptional()
   @IsEnum(OfferCondition)

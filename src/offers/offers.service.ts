@@ -13,12 +13,16 @@ import { AuditService } from '../audit/audit.service.js';
 import { Product, ProductDocument } from '../catalog/schemas/product.schema.js';
 import { Offer, OfferDocument } from './schemas/offer.schema.js';
 import { PublicOffersQueryDto } from './dto/public-offers-query.dto.js';
+import { PaginatedResult } from '../common/dto/pagination.dto.js';
 import { MerchantOfferDto } from './dto/merchant-offer.dto.js';
 import { UpdateOfferDto } from './dto/update-offer.dto.js';
 import { AuthUser } from '../common/decorators/current-user.decorator.js';
 
 const MERCHANT_PUBLIC_FIELDS =
   'name nameAr slug description city district address phone website type specialties verified services createdAt updatedAt';
+
+const OFFER_PRODUCT_FIELDS =
+  'name nameAr slug brand brandAr category type modelNumber partNumber catalogCode image summary released comparisonGroup specifications specs';
 
 @Injectable()
 export class OffersService {
@@ -28,6 +32,43 @@ export class OffersService {
     private readonly merchantsService: MerchantsService,
     private readonly auditService: AuditService,
   ) {}
+
+  async listActiveOffers(
+    query: PublicOffersQueryDto,
+  ): Promise<PaginatedResult<Record<string, unknown>>> {
+    const page = query.page ?? 1;
+    const limit = Math.min(query.limit ?? 20, 100);
+    const approvedMerchantIds =
+      await this.merchantsService.getApprovedMerchantIds();
+
+    const filter: Record<string, unknown> = {
+      status: OfferStatus.Active,
+      merchant: { $in: approvedMerchantIds },
+    };
+    if (query.condition) filter.condition = query.condition;
+    if (query.availability) filter.availability = query.availability;
+
+    const [data, total] = await Promise.all([
+      this.offerModel
+        .find(filter)
+        .sort(this.sortSpec(query.sort))
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .populate({ path: 'merchant', select: MERCHANT_PUBLIC_FIELDS })
+        .populate({ path: 'product', select: OFFER_PRODUCT_FIELDS })
+        .lean()
+        .exec(),
+      this.offerModel.countDocuments(filter).exec(),
+    ]);
+
+    return {
+      data: data.map((offer) => this.serialize(offer as unknown as Record<string, unknown>)),
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    };
+  }
 
   async findActiveForProduct(
     productRef: string | Types.ObjectId,

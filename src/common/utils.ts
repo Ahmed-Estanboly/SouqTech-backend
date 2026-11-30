@@ -8,10 +8,15 @@ export function idOrSlugFilter(
   value: string,
   slugField = 'slug',
 ): Record<string, unknown> {
+  const slugVariants = [...new Set([value, value.toLowerCase()])];
+  const slugMatch =
+    slugVariants.length === 1
+      ? { [slugField]: value }
+      : { [slugField]: { $in: slugVariants } };
   if (Types.ObjectId.isValid(value)) {
     return {
-      $or: [{ _id: new Types.ObjectId(value) }, { [slugField]: value }],
+      $or: [{ _id: new Types.ObjectId(value) }, slugMatch],
     };
   }
-  return { [slugField]: value };
+  return slugMatch;
 }
