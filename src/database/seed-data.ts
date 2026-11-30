@@ -13,6 +13,341 @@ import {
 export const SEED_PASSWORD = 'Password123!';
 export const SEED_ADMIN_PASSWORD = 'Admin@12345';
 
+// ---------------------------------------------------------------------------
+// Generated catalogue expansion
+//
+// Adds 9 extra device models per ecosystem (10 total per category including
+// the hand-written entries) plus two spare parts per device, with generated
+// offers and compatibility records. Generation is deterministic.
+// ---------------------------------------------------------------------------
+
+type GenSpecs = Record<string, string | number | boolean>;
+
+interface GenDevice {
+  key: string;
+  name: string;
+  family: string;
+  modelAr: string;
+  modelNumber: string;
+  partCode: string;
+  price: number;
+  screen: string;
+  storage: string;
+  ram?: string;
+  cpu?: string;
+  camera?: string;
+  batteryMah?: string;
+}
+
+interface GenPartKind {
+  slugWord: string;
+  suffix: string;
+  codeSuffix: string;
+  partAr: string;
+  price: [number, number];
+  specs: GenSpecs;
+}
+
+interface GenEcosystem {
+  brand: string;
+  brandAr: string;
+  categorySlug: string;
+  partsCategorySlug: string;
+  deviceArPrefix: string;
+  devices: GenDevice[];
+  partKinds: GenPartKind[];
+  deviceSpecs: (d: GenDevice) => GenSpecs;
+  secondOfferMerchant: string;
+  compatMerchant: string;
+}
+
+function hash32(input: string): number {
+  let h = 0;
+  for (let i = 0; i < input.length; i++) {
+    h = (h * 31 + input.charCodeAt(i)) >>> 0;
+  }
+  return h;
+}
+
+const laptopDeviceSpecs = (d: GenDevice): GenSpecs => ({
+  'Screen Size': d.screen,
+  'Operating System': 'Windows 11',
+  CPU: d.cpu ?? 'Intel Core i5',
+  RAM: d.ram ?? '8 GB',
+  Storage: d.storage,
+});
+
+const phoneDeviceSpecs = (d: GenDevice): GenSpecs => ({
+  Display: d.screen,
+  'Operating System': 'Android 15',
+  RAM: d.ram ?? '8 GB',
+  Storage: d.storage,
+  'Main Camera': d.camera ?? '50 MP',
+});
+
+const tabletDeviceSpecs = (d: GenDevice): GenSpecs => ({
+  Display: d.screen,
+  'Operating System': 'Android 14',
+  Storage: d.storage,
+  'Battery': d.batteryMah ?? '8000 mAh',
+});
+
+const LAPTOP_DEVICES: GenDevice[] = [
+  { key: 'apexbook-air-13', name: 'ApexBook Air 13', family: 'Air', modelAr: 'أبيكس بوك إير 13', modelNumber: 'ABA-13-2025', partCode: 'ABA-13', price: 649, screen: '13.3 inch', storage: '512 GB NVMe SSD', ram: '16 GB LPDDR5', cpu: 'Intel Core Ultra 5' },
+  { key: 'apexbook-air-15', name: 'ApexBook Air 15', family: 'Air', modelAr: 'أبيكس بوك إير 15', modelNumber: 'ABA-15-2025', partCode: 'ABA-15', price: 729, screen: '15.6 inch', storage: '512 GB NVMe SSD', ram: '16 GB LPDDR5', cpu: 'Intel Core Ultra 7' },
+  { key: 'apexbook-pro-13', name: 'ApexBook Pro 13', family: 'Pro', modelAr: 'أبيكس بوك برو 13', modelNumber: 'ABP-13-2025', partCode: 'ABP-13', price: 899, screen: '13.6 inch', storage: '512 GB NVMe SSD', ram: '16 GB DDR5', cpu: 'Intel Core i7-1360P' },
+  { key: 'apexbook-pro-14', name: 'ApexBook Pro 14', family: 'Pro', modelAr: 'أبيكس بوك برو 14', modelNumber: 'ABP-14-2025', partCode: 'ABP-14', price: 999, screen: '14.2 inch', storage: '1 TB NVMe SSD', ram: '16 GB DDR5', cpu: 'Intel Core i7-13700H' },
+  { key: 'apexbook-pro-16', name: 'ApexBook Pro 16', family: 'Pro', modelAr: 'أبيكس بوك برو 16', modelNumber: 'ABP-16-2025', partCode: 'ABP-16', price: 1199, screen: '16.2 inch', storage: '1 TB NVMe SSD', ram: '32 GB DDR5', cpu: 'Intel Core i9-13900H' },
+  { key: 'apexbook-studio-15', name: 'ApexBook Studio 15', family: 'Studio', modelAr: 'أبيكس بوك ستوديو 15', modelNumber: 'ABS-15-2025', partCode: 'ABS-15', price: 1049, screen: '15.6 inch OLED', storage: '1 TB NVMe SSD', ram: '32 GB DDR5', cpu: 'AMD Ryzen 9 8945HS' },
+  { key: 'apexbook-essential-14', name: 'ApexBook Essential 14', family: 'Essential', modelAr: 'أبيكس بوك إيسنشل 14', modelNumber: 'ABE-14-2025', partCode: 'ABE-14', price: 449, screen: '14 inch', storage: '256 GB SSD', ram: '8 GB DDR4', cpu: 'Intel Core i3-N305' },
+  { key: 'apexbook-essential-15', name: 'ApexBook Essential 15', family: 'Essential', modelAr: 'أبيكس بوك إيسنشل 15', modelNumber: 'ABE-15-2025', partCode: 'ABE-15', price: 499, screen: '15.6 inch', storage: '512 GB SSD', ram: '8 GB DDR4', cpu: 'AMD Ryzen 5 7530U' },
+  { key: 'apexbook-gaming-17', name: 'ApexBook Gaming 17', family: 'Gaming', modelAr: 'أبيكس بوك جيمنج 17', modelNumber: 'ABG-17-2025', partCode: 'ABG-17', price: 1399, screen: '17.3 inch 165Hz', storage: '2 TB NVMe SSD', ram: '32 GB DDR5', cpu: 'Intel Core i9-14900HX' },
+];
+
+const PHONE_DEVICES: GenDevice[] = [
+  { key: 'novaphone-x13', name: 'NovaPhone X13', family: 'X', modelAr: 'نوفا فون إكس 13', modelNumber: 'NP-X13-2025', partCode: 'NPX13', price: 529, screen: '6.7 inch AMOLED 120Hz', storage: '256 GB', ram: '8 GB', camera: '50 MP' },
+  { key: 'novaphone-x13-pro', name: 'NovaPhone X13 Pro', family: 'Pro', modelAr: 'نوفا فون إكس 13 برو', modelNumber: 'NP-X13P-2025', partCode: 'NPX13P', price: 629, screen: '6.7 inch LTPO AMOLED', storage: '512 GB', ram: '12 GB', camera: '50 MP + 50 MP telephoto' },
+  { key: 'novaphone-lite-11', name: 'NovaPhone Lite 11', family: 'Lite', modelAr: 'نوفا فون لايت 11', modelNumber: 'NP-L11-2025', partCode: 'NPL11', price: 229, screen: '6.5 inch LCD 90Hz', storage: '128 GB', ram: '4 GB', camera: '48 MP' },
+  { key: 'novaphone-lite-10', name: 'NovaPhone Lite 10', family: 'Lite', modelAr: 'نوفا فون لايت 10', modelNumber: 'NP-L10-2025', partCode: 'NPL10', price: 199, screen: '6.1 inch LCD', storage: '64 GB', ram: '4 GB', camera: '13 MP' },
+  { key: 'novaphone-pro-max-12', name: 'NovaPhone Pro Max 12', family: 'Pro', modelAr: 'نوفا فون برو ماكس 12', modelNumber: 'NP-PM12-2025', partCode: 'NPPM12', price: 899, screen: '6.9 inch LTPO AMOLED', storage: '1 TB', ram: '16 GB', camera: '200 MP' },
+  { key: 'novaphone-se-2025', name: 'NovaPhone SE 2025', family: 'SE', modelAr: 'نوفا فون إس إي 2025', modelNumber: 'NP-SE25-2025', partCode: 'NPSE25', price: 179, screen: '6.1 inch LCD', storage: '128 GB', ram: '4 GB', camera: '12 MP' },
+  { key: 'novaphone-x12s', name: 'NovaPhone X12s', family: 'X', modelAr: 'نوفا فون إكس 12 إس', modelNumber: 'NP-X12S-2025', partCode: 'NPX12S', price: 459, screen: '6.6 inch AMOLED 120Hz', storage: '256 GB', ram: '8 GB', camera: '64 MP' },
+  { key: 'novaphone-turbo-15', name: 'NovaPhone Turbo 15', family: 'Turbo', modelAr: 'نوفا فون توربو 15', modelNumber: 'NP-T15-2025', partCode: 'NPT15', price: 749, screen: '6.8 inch AMOLED 144Hz', storage: '512 GB', ram: '12 GB', camera: '50 MP + 64 MP periscope' },
+  { key: 'novaphone-x14', name: 'NovaPhone X14', family: 'X', modelAr: 'نوفا فون إكس 14', modelNumber: 'NP-X14-2025', partCode: 'NPX14', price: 579, screen: '6.7 inch AMOLED', storage: '256 GB', ram: '12 GB', camera: '50 MP' },
+];
+
+const TABLET_DEVICES: GenDevice[] = [
+  { key: 'quantel-pad-air-11', name: 'Quantel Pad Air 11', family: 'Air', modelAr: 'كوانتيل باد إير 11', modelNumber: 'QP-A11-2025', partCode: 'QPA11', price: 329, screen: '11 inch', storage: '128 GB', batteryMah: '8000 mAh' },
+  { key: 'quantel-pad-air-13', name: 'Quantel Pad Air 13', family: 'Air', modelAr: 'كوانتيل باد إير 13', modelNumber: 'QP-A13-2025', partCode: 'QPA13', price: 379, screen: '13 inch', storage: '256 GB', batteryMah: '10000 mAh' },
+  { key: 'quantel-pad-pro-11', name: 'Quantel Pad Pro 11', family: 'Pro', modelAr: 'كوانتيل باد برو 11', modelNumber: 'QP-P11-2025', partCode: 'QPP11', price: 479, screen: '11 inch OLED', storage: '256 GB', batteryMah: '9500 mAh' },
+  { key: 'quantel-pad-pro-129', name: 'Quantel Pad Pro 12.9', family: 'Pro', modelAr: 'كوانتيل باد برو 12.9', modelNumber: 'QP-P129-2025', partCode: 'QPP129', price: 599, screen: '12.9 inch', storage: '512 GB', batteryMah: '12000 mAh' },
+  { key: 'quantel-pad-pro-max-14', name: 'Quantel Pad Pro Max 14', family: 'Pro', modelAr: 'كوانتيل باد برو ماكس 14', modelNumber: 'QP-PM14-2025', partCode: 'QPPM14', price: 699, screen: '14.2 inch', storage: '1 TB', batteryMah: '14000 mAh' },
+  { key: 'quantel-pad-mini-8', name: 'Quantel Pad Mini 8', family: 'Mini', modelAr: 'كوانتيل باد ميني 8', modelNumber: 'QP-M8-2025', partCode: 'QPM8', price: 229, screen: '8.3 inch', storage: '64 GB', batteryMah: '5100 mAh' },
+  { key: 'quantel-pad-s2-10', name: 'Quantel Pad S2 10', family: 'S2', modelAr: 'كوانتيل باد إس 2 10', modelNumber: 'QP-S210-2025', partCode: 'QPS210', price: 279, screen: '10.1 inch', storage: '128 GB', batteryMah: '8000 mAh' },
+  { key: 'quantel-pad-s2-plus', name: 'Quantel Pad S2 Plus', family: 'S2', modelAr: 'كوانتيل باد إس 2 بلس', modelNumber: 'QP-S2P-2025', partCode: 'QPS2P', price: 329, screen: '10.9 inch', storage: '256 GB', batteryMah: '9500 mAh' },
+  { key: 'quantel-pad-lite-9', name: 'Quantel Pad Lite 9', family: 'Lite', modelAr: 'كوانتيل باد لايت 9', modelNumber: 'QP-L9-2025', partCode: 'QPL9', price: 159, screen: '9 inch', storage: '64 GB', batteryMah: '6000 mAh' },
+];
+
+const GEN_ECOSYSTEMS: GenEcosystem[] = [
+  {
+    brand: 'Apex',
+    brandAr: 'أبيكس',
+    categorySlug: 'laptops',
+    partsCategorySlug: 'laptop-spare-parts',
+    deviceArPrefix: 'حاسوب محمول',
+    devices: LAPTOP_DEVICES,
+    deviceSpecs: laptopDeviceSpecs,
+    secondOfferMerchant: 'apex-trading',
+    compatMerchant: 'quantel-parts',
+    partKinds: [
+      { slugWord: 'battery', suffix: 'Battery', codeSuffix: 'BAT', partAr: 'بطارية', price: [45, 85], specs: { Capacity: '57 Wh', Voltage: '15.4 V' } },
+      { slugWord: 'display', suffix: 'Display Assembly', codeSuffix: 'LCD', partAr: 'شاشة', price: [110, 240], specs: { Type: 'LCD assembly' } },
+    ],
+  },
+  {
+    brand: 'Novatech',
+    brandAr: 'نوفا تك',
+    categorySlug: 'smartphones',
+    partsCategorySlug: 'phone-spare-parts',
+    deviceArPrefix: 'هاتف',
+    devices: PHONE_DEVICES,
+    deviceSpecs: phoneDeviceSpecs,
+    secondOfferMerchant: 'novatech-store',
+    compatMerchant: 'novatech-store',
+    partKinds: [
+      { slugWord: 'battery', suffix: 'Battery', codeSuffix: 'BAT', partAr: 'بطارية', price: [28, 65], specs: { Capacity: '5000 mAh', Voltage: '3.87 V' } },
+      { slugWord: 'display', suffix: 'Display Assembly', codeSuffix: 'LCD', partAr: 'شاشة', price: [90, 210], specs: { Type: 'AMOLED assembly' } },
+    ],
+  },
+  {
+    brand: 'Quantel',
+    brandAr: 'كوانتيل',
+    categorySlug: 'tablets',
+    partsCategorySlug: 'tablet-accessories',
+    deviceArPrefix: 'جهاز لوحي',
+    devices: TABLET_DEVICES,
+    deviceSpecs: tabletDeviceSpecs,
+    secondOfferMerchant: 'apex-trading',
+    compatMerchant: 'quantel-parts',
+    partKinds: [
+      { slugWord: 'battery', suffix: 'Battery', codeSuffix: 'BAT', partAr: 'بطارية', price: [40, 90], specs: { Capacity: '8000 mAh', Voltage: '3.8 V' } },
+      { slugWord: 'charger', suffix: '65W Fast Charger', codeSuffix: 'CHG65', partAr: 'شاحن سريع', price: [18, 45], specs: { Output: '65W USB-C PD', Cable: '1.5 m included' } },
+    ],
+  },
+];
+
+type GenDeviceModelEntry = {
+  key: string;
+  brand: string;
+  brandAr: string;
+  family: string;
+  model: string;
+  modelAr: string;
+  modelNumber: string;
+  aliases: string[];
+  categorySlug: string;
+  specifications: GenSpecs;
+};
+
+type GenProductEntry = {
+  slug: string;
+  name: string;
+  nameAr: string;
+  brand: string;
+  brandAr: string;
+  categorySlug: string;
+  type: ProductType;
+  modelNumber?: string;
+  partNumber?: string;
+  deviceModelKey: string;
+  aliases: string[];
+  specifications: GenSpecs;
+};
+
+type GenOfferEntry = {
+  productSlug: string;
+  merchantSlug: string;
+  price: number;
+  currency: string;
+  condition: OfferCondition;
+  availability: AvailabilityStatus;
+  status: OfferStatus;
+  quantity?: number;
+  description?: string;
+};
+
+type GenCompatEntry = {
+  partSlug: string;
+  deviceModelKey: string;
+  status: CompatibilityStatus;
+  source: CompatibilitySource;
+  merchantSlug?: string;
+};
+
+function buildGeneratedCatalogue() {
+  const deviceModels: GenDeviceModelEntry[] = [];
+  const products: GenProductEntry[] = [];
+  const offers: GenOfferEntry[] = [];
+  const compatibilities: GenCompatEntry[] = [];
+
+  for (const eco of GEN_ECOSYSTEMS) {
+    for (const d of eco.devices) {
+      const specs = eco.deviceSpecs(d);
+      deviceModels.push({
+        key: d.key,
+        brand: eco.brand,
+        brandAr: eco.brandAr,
+        family: d.family,
+        model: d.name,
+        modelAr: d.modelAr,
+        modelNumber: d.modelNumber,
+        aliases: [d.modelNumber, d.name, d.modelAr],
+        categorySlug: eco.categorySlug,
+        specifications: specs,
+      });
+      products.push({
+        slug: d.key,
+        name: d.name,
+        nameAr: `${eco.deviceArPrefix} ${d.modelAr}`,
+        brand: eco.brand,
+        brandAr: eco.brandAr,
+        categorySlug: eco.categorySlug,
+        type: ProductType.Device,
+        modelNumber: d.modelNumber,
+        deviceModelKey: d.key,
+        aliases: [d.modelNumber, d.name, d.modelAr],
+        specifications: specs,
+      });
+
+      const h = hash32(d.key);
+      offers.push(
+        {
+          productSlug: d.key,
+          merchantSlug: 'apex-trading',
+          price: Math.round(d.price * 1.08),
+          currency: 'USD',
+          condition: OfferCondition.New,
+          availability: AvailabilityStatus.Available,
+          status: OfferStatus.Active,
+          quantity: 2 + (h % 8),
+        },
+        {
+          productSlug: d.key,
+          merchantSlug: 'novatech-store',
+          price: Math.round(d.price * 0.92),
+          currency: 'USD',
+          condition: OfferCondition.Refurbished,
+          availability: AvailabilityStatus.Available,
+          status: OfferStatus.Active,
+          quantity: 1 + (h % 5),
+        },
+        {
+          productSlug: d.key,
+          merchantSlug: 'quantel-parts',
+          price: Math.round(d.price * 0.82),
+          currency: 'USD',
+          condition: OfferCondition.Used,
+          availability: h % 4 === 0 ? AvailabilityStatus.Unavailable : AvailabilityStatus.Available,
+          status: OfferStatus.Active,
+        },
+      );
+
+      for (const kind of eco.partKinds) {
+        const partSlug = `${d.key}-${kind.slugWord}`;
+        const partNumber = `${d.partCode}-${kind.codeSuffix}`;
+        const partPrice =
+          kind.price[0] + (hash32(partSlug) % (kind.price[1] - kind.price[0] + 1));
+        const isBattery = kind.codeSuffix === 'BAT';
+
+        products.push({
+          slug: partSlug,
+          name: `${d.name} ${kind.suffix} (${partNumber})`,
+          nameAr: `${kind.partAr} ${d.modelAr}`,
+          brand: eco.brand,
+          brandAr: eco.brandAr,
+          categorySlug: eco.partsCategorySlug,
+          type: ProductType.SparePart,
+          partNumber,
+          deviceModelKey: d.key,
+          aliases: [partNumber, `${d.name} ${kind.suffix}`, `${kind.partAr} ${d.modelAr}`],
+          specifications: { ...kind.specs, Compatibility: d.name },
+        });
+        offers.push(
+          {
+            productSlug: partSlug,
+            merchantSlug: 'quantel-parts',
+            price: partPrice,
+            currency: 'USD',
+            condition: OfferCondition.New,
+            availability: AvailabilityStatus.Available,
+            status: OfferStatus.Active,
+          },
+          {
+            productSlug: partSlug,
+            merchantSlug: eco.secondOfferMerchant,
+            price: Math.round(partPrice * 0.88),
+            currency: 'USD',
+            condition: OfferCondition.Refurbished,
+            availability: hash32(`${partSlug}x`) % 5 === 0 ? AvailabilityStatus.Unavailable : AvailabilityStatus.Available,
+            status: OfferStatus.Active,
+          },
+        );
+        compatibilities.push({
+          partSlug,
+          deviceModelKey: d.key,
+          status: isBattery ? CompatibilityStatus.Confirmed : CompatibilityStatus.MerchantReported,
+          source: isBattery ? CompatibilitySource.Admin : CompatibilitySource.Merchant,
+          merchantSlug: isBattery ? undefined : eco.compatMerchant,
+        });
+      }
+    }
+  }
+
+  return { deviceModels, products, offers, compatibilities };
+}
+
+const generatedCatalogue = buildGeneratedCatalogue();
+
 export const seedUsers = [
   {
     email: 'admin@souqtech.dev',
@@ -228,6 +563,7 @@ export const seedDeviceModels = [
       Storage: '128 GB',
     },
   },
+  ...generatedCatalogue.deviceModels,
 ];
 
 export const seedProducts = [
@@ -370,6 +706,7 @@ export const seedProducts = [
       Cable: '1.5 m included',
     },
   },
+  ...generatedCatalogue.products,
 ];
 
 export const seedOffers = [
@@ -501,6 +838,7 @@ export const seedOffers = [
     availability: AvailabilityStatus.Available,
     status: OfferStatus.Active,
   },
+  ...generatedCatalogue.offers,
 ];
 
 export const seedCompatibilities = [
@@ -543,4 +881,5 @@ export const seedCompatibilities = [
     source: CompatibilitySource.Import,
     notes: 'Community submission; charger spec matches QPS-10-2024 input rating.',
   },
+  ...generatedCatalogue.compatibilities,
 ];
