@@ -108,6 +108,7 @@ export class OffersService {
       .sort(sort)
       .limit(100)
       .populate({ path: 'merchant', select: MERCHANT_PUBLIC_FIELDS })
+      .populate({ path: 'product', select: OFFER_PRODUCT_FIELDS })
       .lean()
       .exec();
 

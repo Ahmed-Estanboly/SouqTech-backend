@@ -258,6 +258,7 @@ type GenCompatEntry = {
   status: CompatibilityStatus;
   source: CompatibilitySource;
   merchantSlug?: string;
+  notes?: string;
 };
 
 function buildGeneratedCatalogue() {
@@ -495,6 +496,413 @@ function buildComponentCatalogue(): {
 }
 
 const componentCatalogue = buildComponentCatalogue();
+
+// ---------------------------------------------------------------------------
+// Device intelligence: real-brand device models + genuine spare parts +
+// compatibility records covering every evidence status.
+// ---------------------------------------------------------------------------
+
+interface DiPart {
+  slug: string;
+  name: string;
+  nameAr: string;
+  brand: string;
+  brandAr: string;
+  categorySlug: string;
+  partNumber: string;
+  deviceModelKey?: string;
+  aliases: string[];
+  specifications: GenSpecs;
+  price: number;
+}
+
+const DI_DEVICE_MODELS: SeedDeviceModelEntry[] = [
+  {
+    key: 'asus-rog-zephyrus-g16',
+    brand: 'ASUS',
+    brandAr: 'أسوس',
+    family: 'ROG Zephyrus',
+    model: 'ASUS ROG Zephyrus G16',
+    modelAr: 'أسوس آر أو جي زيفيروس G16',
+    modelNumber: 'G614JV-2025',
+    aliases: ['Zephyrus G16', 'G614', 'ROG G16'],
+    categorySlug: 'laptops',
+    year: 2025,
+    specifications: {
+      CPU: 'Intel Core Ultra 9 185H',
+      RAM: '32 GB DDR5',
+      Storage: '1 TB NVMe SSD',
+      Display: '16 inch QHD+ 165Hz',
+    },
+  },
+  {
+    key: 'asus-tuf-gaming-a15',
+    brand: 'ASUS',
+    brandAr: 'أسوس',
+    family: 'TUF Gaming',
+    model: 'ASUS TUF Gaming A15',
+    modelAr: 'أسوس تاف جيمنج A15',
+    modelNumber: 'FA506NH-2024',
+    aliases: ['TUF A15', 'FA506', 'TUF Gaming A15'],
+    categorySlug: 'laptops',
+    year: 2024,
+    specifications: {
+      CPU: 'AMD Ryzen 7 8845HS',
+      RAM: '16 GB DDR5',
+      Storage: '512 GB NVMe SSD',
+      Display: '15.6 inch FHD 144Hz',
+    },
+  },
+  {
+    key: 'lenovo-legion-5-pro',
+    brand: 'Lenovo',
+    brandAr: 'لينوفو',
+    family: 'Legion',
+    model: 'Lenovo Legion 5 Pro',
+    modelAr: 'لينوفو ليجيون 5 برو',
+    modelNumber: 'Legion5Pro-16IAH10',
+    aliases: ['Legion 5 Pro', 'Legion Pro', 'Legion 5'],
+    categorySlug: 'laptops',
+    year: 2024,
+    specifications: {
+      CPU: 'Intel Core i7-14700HX',
+      RAM: '16 GB DDR5',
+      Storage: '1 TB NVMe SSD',
+      Display: '16 inch WQXGA 240Hz',
+    },
+  },
+  {
+    key: 'dell-xps-15',
+    brand: 'Dell',
+    brandAr: 'ديل',
+    family: 'XPS',
+    model: 'Dell XPS 15',
+    modelAr: 'ديل إكس بي إس 15',
+    modelNumber: 'XPS15-9530-2024',
+    aliases: ['XPS 15', 'Dell XPS', 'XPS15'],
+    categorySlug: 'laptops',
+    year: 2024,
+    specifications: {
+      CPU: 'Intel Core i7-13700H',
+      RAM: '16 GB DDR5',
+      Storage: '512 GB NVMe SSD',
+      Display: '15.6 inch OLED FHD+',
+    },
+  },
+  {
+    key: 'hp-victus-15',
+    brand: 'HP',
+    brandAr: 'إتش بي',
+    family: 'Victus',
+    model: 'HP Victus 15',
+    modelAr: 'إتش بي فيكتس 15',
+    modelNumber: '15-fb0000-2024',
+    aliases: ['Victus 15', 'HP Victus', 'Victus'],
+    categorySlug: 'laptops',
+    year: 2024,
+    specifications: {
+      CPU: 'AMD Ryzen 5 7535HS',
+      RAM: '16 GB DDR5',
+      Storage: '512 GB NVMe SSD',
+      Display: '15.6 inch FHD 144Hz',
+    },
+  },
+  {
+    key: 'apple-macbook-pro-14-m3',
+    brand: 'Apple',
+    brandAr: 'آبل',
+    family: 'MacBook Pro',
+    model: 'Apple MacBook Pro 14" M3',
+    modelAr: 'ماك بوك برو 14 إم 3',
+    modelNumber: 'MBP14-M3-2024',
+    aliases: ['MBP 14', 'MacBook Pro 14', 'M3 Pro', 'MBP14'],
+    categorySlug: 'laptops',
+    year: 2024,
+    specifications: {
+      CPU: 'Apple M3 Pro',
+      RAM: '18 GB Unified',
+      Storage: '512 GB SSD',
+      Display: '14.2 inch Liquid Retina XDR',
+    },
+  },
+  {
+    key: 'apple-macbook-air-m2',
+    brand: 'Apple',
+    brandAr: 'آبل',
+    family: 'MacBook Air',
+    model: 'Apple MacBook Air M2',
+    modelAr: 'ماك بوك إير M2',
+    modelNumber: 'MBA13-M2-2023',
+    aliases: ['MBA M2', 'MacBook Air', 'M2 Air', 'MBA13'],
+    categorySlug: 'laptops',
+    year: 2023,
+    specifications: {
+      CPU: 'Apple M2',
+      RAM: '8 GB Unified',
+      Storage: '256 GB SSD',
+      Display: '13.6 inch Liquid Retina',
+    },
+  },
+  {
+    key: 'samsung-galaxy-s24-ultra',
+    brand: 'Samsung',
+    brandAr: 'سامسونج',
+    family: 'Galaxy S',
+    model: 'Samsung Galaxy S24 Ultra',
+    modelAr: 'سامسونج جالكسي S24 ألترا',
+    modelNumber: 'SM-S928B',
+    aliases: ['S24 Ultra', 'Galaxy S24U', 'S24U'],
+    categorySlug: 'smartphones',
+    year: 2024,
+    specifications: {
+      Display: '6.8 inch Dynamic AMOLED 2X',
+      CPU: 'Snapdragon 8 Gen 3',
+      RAM: '12 GB',
+      Storage: '256 GB',
+      Battery: '5000 mAh',
+    },
+  },
+  {
+    key: 'xiaomi-redmi-note-13',
+    brand: 'Xiaomi',
+    brandAr: 'شاومي',
+    family: 'Redmi Note',
+    model: 'Xiaomi Redmi Note 13',
+    modelAr: 'شاومي ريدمي نوت 13',
+    modelNumber: '23129RAA4G',
+    aliases: ['Redmi Note 13', 'Note 13', 'RN13'],
+    categorySlug: 'smartphones',
+    year: 2024,
+    specifications: {
+      Display: '6.67 inch AMOLED 120Hz',
+      CPU: 'Snapdragon 685',
+      RAM: '8 GB',
+      Storage: '256 GB',
+      Battery: '5000 mAh',
+    },
+  },
+  {
+    key: 'apple-iphone-15-pro',
+    brand: 'Apple',
+    brandAr: 'آبل',
+    family: 'iPhone',
+    model: 'Apple iPhone 15 Pro',
+    modelAr: 'آيفون 15 برو',
+    modelNumber: 'A3104',
+    aliases: ['iPhone 15 Pro', '15 Pro', 'IP15 Pro'],
+    categorySlug: 'smartphones',
+    year: 2024,
+    specifications: {
+      Display: '6.1 inch Super Retina XDR',
+      CPU: 'A17 Pro',
+      RAM: '8 GB',
+      Storage: '256 GB',
+      Battery: '3274 mAh',
+    },
+  },
+  {
+    key: 'samsung-galaxy-tab-s9',
+    brand: 'Samsung',
+    brandAr: 'سامسونج',
+    family: 'Galaxy Tab',
+    model: 'Samsung Galaxy Tab S9',
+    modelAr: 'سامسونج جالكسي تاب S9',
+    modelNumber: 'SM-X710',
+    aliases: ['Tab S9', 'Galaxy Tab S9', 'TabS9'],
+    categorySlug: 'tablets',
+    year: 2023,
+    specifications: {
+      Display: '11 inch AMOLED 120Hz',
+      CPU: 'Snapdragon 8 Gen 2',
+      RAM: '8 GB',
+      Storage: '128 GB',
+      Battery: '8400 mAh',
+    },
+  },
+];
+
+const DI_PARTS: DiPart[] = [
+  // Laptop-specific parts
+  { slug: 'asus-rog-zephyrus-g16-battery', name: 'ASUS ROG Zephyrus G16 Battery (G614-BAT)', nameAr: 'بطارية أسوس زيفيروس G16', brand: 'ASUS', brandAr: 'أسوس', categorySlug: 'laptop-spare-parts', partNumber: 'G614-BAT', deviceModelKey: 'asus-rog-zephyrus-g16', aliases: ['G614 battery', 'Zephyrus G16 battery'], specifications: { Capacity: '90 Wh', Voltage: '15.4 V', Compatibility: 'ASUS ROG Zephyrus G16 only' }, price: 129 },
+  { slug: 'asus-tuf-a15-battery', name: 'ASUS TUF Gaming A15 Battery (FA506-BAT)', nameAr: 'بطارية أسوس تاف A15', brand: 'ASUS', brandAr: 'أسوس', categorySlug: 'laptop-spare-parts', partNumber: 'FA506-BAT', deviceModelKey: 'asus-tuf-gaming-a15', aliases: ['FA506 battery', 'TUF A15 battery'], specifications: { Capacity: '56 Wh', Voltage: '15.4 V', Compatibility: 'ASUS TUF Gaming A15 only' }, price: 59 },
+  { slug: 'asus-tuf-a15-display', name: 'ASUS TUF Gaming A15 Display Assembly (FA506-LCD)', nameAr: 'شاشة أسوس تاف A15', brand: 'ASUS', brandAr: 'أسوس', categorySlug: 'laptop-spare-parts', partNumber: 'FA506-LCD', deviceModelKey: 'asus-tuf-gaming-a15', aliases: ['FA506 screen', 'TUF A15 LCD'], specifications: { Size: '15.6 inch', Resolution: '1920x1080', Type: 'FHD IPS assembly' }, price: 149 },
+  { slug: 'lenovo-legion-5-pro-battery', name: 'Lenovo Legion 5 Pro Battery (L5P-BAT)', nameAr: 'بطارية لينوفو ليجيون 5 برو', brand: 'Lenovo', brandAr: 'لينوفو', categorySlug: 'laptop-spare-parts', partNumber: 'L5P-BAT', deviceModelKey: 'lenovo-legion-5-pro', aliases: ['Legion 5 Pro battery', 'L5P battery'], specifications: { Capacity: '80 Wh', Voltage: '16.5 V', Compatibility: 'Lenovo Legion 5 Pro only' }, price: 99 },
+  { slug: 'lenovo-legion-5-pro-keyboard', name: 'Lenovo Legion 5 Pro Keyboard (L5P-KB)', nameAr: 'لوحة مفاتيح لينوفو ليجيون 5 برو', brand: 'Lenovo', brandAr: 'لينوفو', categorySlug: 'laptop-spare-parts', partNumber: 'L5P-KB', deviceModelKey: 'lenovo-legion-5-pro', aliases: ['Legion 5 Pro keyboard', 'L5P keyboard'], specifications: { Layout: 'Backlit RGB', Compatibility: 'Lenovo Legion 5 Pro 16IAH10' }, price: 79 },
+  { slug: 'dell-xps-15-battery', name: 'Dell XPS 15 Battery (XPS15-BAT)', nameAr: 'بطارية ديل إكس بي إس 15', brand: 'Dell', brandAr: 'ديل', categorySlug: 'laptop-spare-parts', partNumber: 'XPS15-BAT', deviceModelKey: 'dell-xps-15', aliases: ['XPS 15 battery', 'Dell XPS battery'], specifications: { Capacity: '86 Wh', Voltage: '11.4 V', Compatibility: 'Dell XPS 15 9530 only' }, price: 109 },
+  { slug: 'dell-xps-15-display', name: 'Dell XPS 15 Display Assembly (XPS15-LCD)', nameAr: 'شاشة ديل إكس بي إس 15', brand: 'Dell', brandAr: 'ديل', categorySlug: 'laptop-spare-parts', partNumber: 'XPS15-LCD', deviceModelKey: 'dell-xps-15', aliases: ['XPS 15 screen', 'Dell XPS LCD'], specifications: { Size: '15.6 inch', Resolution: '1920x1200', Type: 'OLED assembly' }, price: 189 },
+  { slug: 'hp-victus-15-battery', name: 'HP Victus 15 Battery (VIC15-BAT)', nameAr: 'بطارية إتش بي فيكتس 15', brand: 'HP', brandAr: 'إتش بي', categorySlug: 'laptop-spare-parts', partNumber: 'VIC15-BAT', deviceModelKey: 'hp-victus-15', aliases: ['Victus 15 battery', 'HP Victus battery'], specifications: { Capacity: '70 Wh', Voltage: '15.4 V', Compatibility: 'HP Victus 15 fb-series only' }, price: 69 },
+  { slug: 'hp-victus-15-cooling-fan', name: 'HP Victus 15 Cooling Fan (VIC15-FAN)', nameAr: 'مروحة تبريد إتش بي فيكتس 15', brand: 'HP', brandAr: 'إتش بي', categorySlug: 'laptop-spare-parts', partNumber: 'VIC15-FAN', deviceModelKey: 'hp-victus-15', aliases: ['Victus fan', 'HP Victus cooling fan'], specifications: { Type: 'CPU/GPU dual fan', Compatibility: 'HP Victus 15 fb-series only' }, price: 35 },
+  { slug: 'apple-mbp-14-m3-battery', name: 'Apple MacBook Pro 14" M3 Battery (MBP14-BAT)', nameAr: 'بطارية ماك بوك برو 14 إم 3', brand: 'Apple', brandAr: 'آبل', categorySlug: 'laptop-spare-parts', partNumber: 'MBP14-BAT', deviceModelKey: 'apple-macbook-pro-14-m3', aliases: ['MBP 14 battery', 'MacBook Pro 14 battery'], specifications: { Capacity: '72.4 Wh', Compatibility: 'MacBook Pro 14 M3 only' }, price: 149 },
+  { slug: 'apple-mba-m2-battery', name: 'Apple MacBook Air M2 Battery (MBA-M2-BAT)', nameAr: 'بطارية ماك بوك إير M2', brand: 'Apple', brandAr: 'آبل', categorySlug: 'laptop-spare-parts', partNumber: 'MBA-M2-BAT', deviceModelKey: 'apple-macbook-air-m2', aliases: ['MBA M2 battery', 'MacBook Air M2 battery'], specifications: { Capacity: '52.6 Wh', Compatibility: 'MacBook Air M2 13-inch only' }, price: 119 },
+  { slug: 'apple-mbp-14-m3-display', name: 'Apple MacBook Pro 14" M3 Display Assembly (MBP14-LCD)', nameAr: 'شاشة ماك بوك برو 14 إم 3', brand: 'Apple', brandAr: 'آبل', categorySlug: 'laptop-spare-parts', partNumber: 'MBP14-LCD', deviceModelKey: 'apple-macbook-pro-14-m3', aliases: ['MBP 14 screen', 'MacBook Pro 14 display'], specifications: { Size: '14.2 inch', Resolution: '3024x1964', Type: 'Liquid Retina XDR assembly' }, price: 329 },
+  { slug: 'apple-mba-m2-display', name: 'Apple MacBook Air M2 Display Assembly (MBA-M2-LCD)', nameAr: 'شاشة ماك بوك إير M2', brand: 'Apple', brandAr: 'آبل', categorySlug: 'laptop-spare-parts', partNumber: 'MBA-M2-LCD', deviceModelKey: 'apple-macbook-air-m2', aliases: ['MBA M2 screen', 'MacBook Air M2 display'], specifications: { Size: '13.6 inch', Resolution: '2560x1664', Type: 'Liquid Retina assembly' }, price: 279 },
+  // Phone parts
+  { slug: 'samsung-s24-ultra-battery', name: 'Samsung Galaxy S24 Ultra Battery (S24U-BAT)', nameAr: 'بطارية سامسونج S24 ألترا', brand: 'Samsung', brandAr: 'سامسونج', categorySlug: 'phone-spare-parts', partNumber: 'S24U-BAT', deviceModelKey: 'samsung-galaxy-s24-ultra', aliases: ['S24 Ultra battery', 'SM-S928 battery'], specifications: { Capacity: '5000 mAh', Voltage: '3.88 V', Compatibility: 'Galaxy S24 Ultra SM-S928 only' }, price: 89 },
+  { slug: 'samsung-s24-ultra-display', name: 'Samsung Galaxy S24 Ultra Display Assembly (S24U-LCD)', nameAr: 'شاشة سامسونج S24 ألترا', brand: 'Samsung', brandAr: 'سامسونج', categorySlug: 'phone-spare-parts', partNumber: 'S24U-LCD', deviceModelKey: 'samsung-galaxy-s24-ultra', aliases: ['S24 Ultra screen', 'SM-S928 LCD'], specifications: { Size: '6.8 inch', Type: 'Dynamic AMOLED 2X assembly' }, price: 219 },
+  { slug: 'samsung-s24-ultra-back-cover', name: 'Samsung Galaxy S24 Ultra Back Cover (S24U-BACK)', nameAr: 'غطاء خلفي سامسونج S24 ألترا', brand: 'Samsung', brandAr: 'سامسونج', categorySlug: 'phone-spare-parts', partNumber: 'S24U-BACK', deviceModelKey: 'samsung-galaxy-s24-ultra', aliases: ['S24 Ultra back glass', 'SM-S928 back'], specifications: { Material: 'Gorilla Glass Victus 2', Compatibility: 'Galaxy S24 Ultra only' }, price: 45 },
+  { slug: 'xiaomi-redmi-note-13-battery', name: 'Xiaomi Redmi Note 13 Battery (RN13-BAT)', nameAr: 'بطارية شاومي ريدمي نوت 13', brand: 'Xiaomi', brandAr: 'شاومي', categorySlug: 'phone-spare-parts', partNumber: 'RN13-BAT', deviceModelKey: 'xiaomi-redmi-note-13', aliases: ['Redmi Note 13 battery', 'RN13 battery'], specifications: { Capacity: '5000 mAh', Voltage: '3.88 V', Compatibility: 'Redmi Note 13 23129RAA4G only' }, price: 39 },
+  { slug: 'xiaomi-redmi-note-13-display', name: 'Xiaomi Redmi Note 13 Display Assembly (RN13-LCD)', nameAr: 'شاشة شاومي ريدمي نوت 13', brand: 'Xiaomi', brandAr: 'شاومي', categorySlug: 'phone-spare-parts', partNumber: 'RN13-LCD', deviceModelKey: 'xiaomi-redmi-note-13', aliases: ['Redmi Note 13 screen', 'RN13 LCD'], specifications: { Size: '6.67 inch', Type: 'AMOLED assembly' }, price: 119 },
+  { slug: 'xiaomi-redmi-note-13-charging-port', name: 'Xiaomi Redmi Note 13 Charging Port (RN13-CP)', nameAr: 'منفذ شحن شاومي ريدمي نوت 13', brand: 'Xiaomi', brandAr: 'شاومي', categorySlug: 'phone-spare-parts', partNumber: 'RN13-CP', deviceModelKey: 'xiaomi-redmi-note-13', aliases: ['Redmi Note 13 charging port', 'RN13 port'], specifications: { Type: 'USB-C flex cable', Compatibility: 'Redmi Note 13 only' }, price: 25 },
+  { slug: 'apple-iphone-15-pro-battery', name: 'Apple iPhone 15 Pro Battery (IP15P-BAT)', nameAr: 'بطارية آيفون 15 برو', brand: 'Apple', brandAr: 'آبل', categorySlug: 'phone-spare-parts', partNumber: 'IP15P-BAT', deviceModelKey: 'apple-iphone-15-pro', aliases: ['iPhone 15 Pro battery', 'A3104 battery'], specifications: { Capacity: '3274 mAh', Compatibility: 'iPhone 15 Pro A3104 only' }, price: 69 },
+  { slug: 'apple-iphone-15-pro-display', name: 'Apple iPhone 15 Pro Display Assembly (IP15P-LCD)', nameAr: 'شاشة آيفون 15 برو', brand: 'Apple', brandAr: 'آبل', categorySlug: 'phone-spare-parts', partNumber: 'IP15P-LCD', deviceModelKey: 'apple-iphone-15-pro', aliases: ['iPhone 15 Pro screen', 'A3104 display'], specifications: { Size: '6.1 inch', Type: 'Super Retina XDR assembly' }, price: 279 },
+  { slug: 'apple-iphone-15-pro-charging-port', name: 'Apple iPhone 15 Pro Charging Port (IP15P-CP)', nameAr: 'منفذ شحن آيفون 15 برو', brand: 'Apple', brandAr: 'آبل', categorySlug: 'phone-spare-parts', partNumber: 'IP15P-CP', deviceModelKey: 'apple-iphone-15-pro', aliases: ['iPhone 15 Pro charging port', 'A3104 port'], specifications: { Type: 'USB-C flex cable', Compatibility: 'iPhone 15 Pro only' }, price: 35 },
+  // Chargers & adapters (multi-device via compatibility records)
+  { slug: 'samsung-45w-charger', name: 'Samsung 45W Super Fast Charger (SAM-45W)', nameAr: 'شاحن سامسونج 45W', brand: 'Samsung', brandAr: 'سامسونج', categorySlug: 'phone-spare-parts', partNumber: 'SAM-45W', aliases: ['Samsung 45W', 'EP-TA800'], specifications: { Output: '45W USB-C PD', Compatibility: 'Galaxy S24 Ultra, Galaxy Tab S9' }, price: 29 },
+  { slug: 'apple-70w-adapter', name: 'Apple 70W USB-C Power Adapter (APPLE-70W)', nameAr: 'محول آبل 70W', brand: 'Apple', brandAr: 'آبل', categorySlug: 'laptop-spare-parts', partNumber: 'APPLE-70W', aliases: ['Apple 70W charger', 'MUH32'], specifications: { Output: '70W USB-C PD', Compatibility: 'MacBook Pro 14 M3, MacBook Air M2' }, price: 59 },
+  { slug: 'apple-35w-adapter', name: 'Apple 35W USB-C Power Adapter (APPLE-35W)', nameAr: 'محول آبل 35W', brand: 'Apple', brandAr: 'آبل', categorySlug: 'laptop-spare-parts', partNumber: 'APPLE-35W', aliases: ['Apple 35W charger', 'MU6W2'], specifications: { Output: '35W USB-C PD', Compatibility: 'MacBook Air M2, MacBook Pro 14 M3' }, price: 39 },
+  { slug: 'apple-20w-adapter', name: 'Apple 20W USB-C Power Adapter (APPLE-20W)', nameAr: 'محول آبل 20W', brand: 'Apple', brandAr: 'آبل', categorySlug: 'phone-spare-parts', partNumber: 'APPLE-20W', aliases: ['Apple 20W charger'], specifications: { Output: '20W USB-C PD', Compatibility: 'iPhone 15 Pro and other USB-C iPhones' }, price: 25 },
+  { slug: 'voltedge-gan-65w', name: 'VoltEdge 65W GaN Charger (VE-GAN65)', nameAr: 'شاحن فولت إيدج 65W', brand: 'VoltEdge', brandAr: 'فولت إيدج', categorySlug: 'laptop-spare-parts', partNumber: 'VE-GAN65', aliases: ['65W GaN charger', 'USB-C 65W'], specifications: { Output: '65W USB-C PD GaN', Compatibility: 'Laptops, tablets, and phones with USB-C PD' }, price: 32 },
+  // Generic internals (non-Apple laptops only — Apple RAM/SSD are soldered)
+  { slug: 'drivex-nvme-1tb-oem', name: 'DriveX NVMe Gen4 1TB SSD (DX-NVME1T-OEM)', nameAr: 'قرص درايف إكس NVMe 1TB', brand: 'DriveX', brandAr: 'درايف إكس', categorySlug: 'laptop-spare-parts', partNumber: 'DX-NVME1T-OEM', aliases: ['NVMe 1TB laptop', 'M.2 2280 SSD'], specifications: { Capacity: '1 TB', Interface: 'PCIe 4.0 NVMe', 'Form Factor': 'M.2 2280', Compatibility: 'Standard M.2 slot laptops (not MacBook)' }, price: 99 },
+  { slug: 'memcore-ddr5-sodimm-16', name: 'MemCore DDR5 SODIMM 16GB 5600 (MC-SODIMM16)', nameAr: 'ذاكرة ميم كور DDR5 SODIMM 16GB', brand: 'MemCore', brandAr: 'ميم كور', categorySlug: 'laptop-spare-parts', partNumber: 'MC-SODIMM16', aliases: ['DDR5 SODIMM 16GB', 'laptop RAM 16GB'], specifications: { Capacity: '16 GB', Type: 'DDR5 SODIMM', Speed: '5600 MT/s', Compatibility: 'DDR5 SODIMM slot laptops (not MacBook)' }, price: 49 },
+  // Tablet part
+  { slug: 'samsung-galaxy-tab-s9-battery', name: 'Samsung Galaxy Tab S9 Battery (TAB-S9-BAT)', nameAr: 'بطارية سامسونج تاب S9', brand: 'Samsung', brandAr: 'سامسونج', categorySlug: 'tablet-accessories', partNumber: 'TAB-S9-BAT', deviceModelKey: 'samsung-galaxy-tab-s9', aliases: ['Tab S9 battery', 'SM-X710 battery'], specifications: { Capacity: '8400 mAh', Voltage: '3.85 V', Compatibility: 'Galaxy Tab S9 SM-X710 only' }, price: 79 },
+  { slug: 'samsung-galaxy-tab-s9-display', name: 'Samsung Galaxy Tab S9 Display Assembly (TAB-S9-LCD)', nameAr: 'شاشة سامسونج تاب S9', brand: 'Samsung', brandAr: 'سامسونج', categorySlug: 'tablet-accessories', partNumber: 'TAB-S9-LCD', deviceModelKey: 'samsung-galaxy-tab-s9', aliases: ['Tab S9 screen', 'SM-X710 LCD'], specifications: { Size: '11 inch', Type: 'AMOLED assembly' }, price: 169 },
+];
+
+interface DiCompat {
+  partSlug: string;
+  deviceModelKey: string;
+  status: CompatibilityStatus;
+  source: CompatibilitySource;
+  merchantSlug?: string;
+  notes: string;
+}
+
+const DI_COMPATIBILITIES: DiCompat[] = [
+  // ASUS ROG Zephyrus G16
+  { partSlug: 'asus-rog-zephyrus-g16-battery', deviceModelKey: 'asus-rog-zephyrus-g16', status: CompatibilityStatus.Confirmed, source: CompatibilitySource.Admin, notes: 'Genuine ASUS battery for G614JV chassis; verified against service manual.' },
+  { partSlug: 'drivex-nvme-1tb-oem', deviceModelKey: 'asus-rog-zephyrus-g16', status: CompatibilityStatus.Confirmed, source: CompatibilitySource.Admin, notes: 'Dual M.2 2280 slots; PCIe 4.0 x4 supported.' },
+  { partSlug: 'memcore-ddr5-sodimm-16', deviceModelKey: 'asus-rog-zephyrus-g16', status: CompatibilityStatus.MerchantReported, source: CompatibilitySource.Merchant, merchantSlug: 'apex-trading', notes: 'Two DDR5-5600 SODIMM slots confirmed during bench upgrade.' },
+  { partSlug: 'voltedge-gan-65w', deviceModelKey: 'asus-rog-zephyrus-g16', status: CompatibilityStatus.CommunityReported, source: CompatibilitySource.Import, notes: 'USB-C PD 65W charges the laptop; sustained load may throttle.' },
+  // ASUS TUF Gaming A15
+  { partSlug: 'asus-tuf-a15-battery', deviceModelKey: 'asus-tuf-gaming-a15', status: CompatibilityStatus.Confirmed, source: CompatibilitySource.Admin, notes: 'FA506 battery verified for 2024 FA506NH units.' },
+  { partSlug: 'asus-tuf-a15-display', deviceModelKey: 'asus-tuf-gaming-a15', status: CompatibilityStatus.MerchantReported, source: CompatibilitySource.Merchant, merchantSlug: 'quantel-parts', notes: 'Panel verified on FA506NH teardowns.' },
+  { partSlug: 'drivex-nvme-1tb-oem', deviceModelKey: 'asus-tuf-gaming-a15', status: CompatibilityStatus.CommunityReported, source: CompatibilitySource.Import, notes: 'M.2 2280 slot confirmed by owners; no heatsink included.' },
+  { partSlug: 'memcore-ddr5-sodimm-16', deviceModelKey: 'asus-tuf-gaming-a15', status: CompatibilityStatus.MerchantReported, source: CompatibilitySource.Merchant, merchantSlug: 'novatech-store', notes: 'Two SODIMM DDR5 slots; 64GB max supported.' },
+  // Lenovo Legion 5 Pro
+  { partSlug: 'lenovo-legion-5-pro-battery', deviceModelKey: 'lenovo-legion-5-pro', status: CompatibilityStatus.Confirmed, source: CompatibilitySource.Admin, notes: 'Internal 80Wh battery for 16IAH10 chassis.' },
+  { partSlug: 'lenovo-legion-5-pro-keyboard', deviceModelKey: 'lenovo-legion-5-pro', status: CompatibilityStatus.MerchantReported, source: CompatibilitySource.Merchant, merchantSlug: 'deepfix-workshop', notes: 'Backlit keyboard assembly matches 16IAH10 layout.' },
+  { partSlug: 'drivex-nvme-1tb-oem', deviceModelKey: 'lenovo-legion-5-pro', status: CompatibilityStatus.MerchantReported, source: CompatibilitySource.Merchant, merchantSlug: 'apex-trading', notes: 'Two M.2 slots; second slot may be PCIe 4.0 x4.' },
+  { partSlug: 'memcore-ddr5-sodimm-16', deviceModelKey: 'lenovo-legion-5-pro', status: CompatibilityStatus.CommunityReported, source: CompatibilitySource.Import, notes: 'DDR5-5600 SODIMM slots confirmed by community upgrades.' },
+  { partSlug: 'voltedge-gan-65w', deviceModelKey: 'lenovo-legion-5-pro', status: CompatibilityStatus.CommunityReported, source: CompatibilitySource.Import, notes: 'Charges via USB-C but below the 300W barrel rating under load.' },
+  // Dell XPS 15
+  { partSlug: 'dell-xps-15-battery', deviceModelKey: 'dell-xps-15', status: CompatibilityStatus.Confirmed, source: CompatibilitySource.Admin, notes: '86Wh battery for XPS15-9530 only.' },
+  { partSlug: 'dell-xps-15-display', deviceModelKey: 'dell-xps-15', status: CompatibilityStatus.MerchantReported, source: CompatibilitySource.Merchant, merchantSlug: 'quantel-parts', notes: 'OLED assembly verified on 9530 teardowns.' },
+  { partSlug: 'drivex-nvme-1tb-oem', deviceModelKey: 'dell-xps-15', status: CompatibilityStatus.CommunityReported, source: CompatibilitySource.Import, notes: 'Single M.2 2280 slot; supports PCIe 4.0.' },
+  { partSlug: 'memcore-ddr5-sodimm-16', deviceModelKey: 'dell-xps-15', status: CompatibilityStatus.MerchantReported, source: CompatibilitySource.Merchant, merchantSlug: 'sahara-mobile', notes: 'Two DDR5-4800/5600 SODIMM slots.' },
+  // HP Victus 15
+  { partSlug: 'hp-victus-15-battery', deviceModelKey: 'hp-victus-15', status: CompatibilityStatus.Confirmed, source: CompatibilitySource.Admin, notes: '70Wh battery for fb-series Victus 15.' },
+  { partSlug: 'hp-victus-15-cooling-fan', deviceModelKey: 'hp-victus-15', status: CompatibilityStatus.MerchantReported, source: CompatibilitySource.Merchant, merchantSlug: 'deepfix-workshop', notes: 'Dual-fan assembly confirmed during thermal service.' },
+  { partSlug: 'drivex-nvme-1tb-oem', deviceModelKey: 'hp-victus-15', status: CompatibilityStatus.CommunityReported, source: CompatibilitySource.Import, notes: 'M.2 2280 slot; second slot populated by WWAN on some SKUs.' },
+  { partSlug: 'voltedge-gan-65w', deviceModelKey: 'hp-victus-15', status: CompatibilityStatus.MerchantReported, source: CompatibilitySource.Merchant, merchantSlug: 'apex-trading', notes: 'USB-C PD charging supported on fb-series.' },
+  // MacBook Pro 14 M3
+  { partSlug: 'apple-mbp-14-m3-battery', deviceModelKey: 'apple-macbook-pro-14-m3', status: CompatibilityStatus.Confirmed, source: CompatibilitySource.Admin, notes: '72.4Wh battery for MBP14 M3 (A2918/A2982).' },
+  { partSlug: 'apple-70w-adapter', deviceModelKey: 'apple-macbook-pro-14-m3', status: CompatibilityStatus.Confirmed, source: CompatibilitySource.Admin, notes: 'Ships with MBP14 M3; 70W PD profile confirmed.' },
+  { partSlug: 'apple-mbp-14-m3-display', deviceModelKey: 'apple-macbook-pro-14-m3', status: CompatibilityStatus.MerchantReported, source: CompatibilitySource.Merchant, merchantSlug: 'quantel-parts', notes: 'Liquid Retina XDR assembly for 14-inch M3 chassis.' },
+  { partSlug: 'apple-35w-adapter', deviceModelKey: 'apple-macbook-pro-14-m3', status: CompatibilityStatus.CommunityReported, source: CompatibilitySource.Import, notes: 'Charges at reduced speed; works but below 70W rating.' },
+  // MacBook Air M2
+  { partSlug: 'apple-mba-m2-battery', deviceModelKey: 'apple-macbook-air-m2', status: CompatibilityStatus.Confirmed, source: CompatibilitySource.Admin, notes: '52.6Wh battery for MBA13 M2 (A2681).' },
+  { partSlug: 'apple-35w-adapter', deviceModelKey: 'apple-macbook-air-m2', status: CompatibilityStatus.Confirmed, source: CompatibilitySource.Admin, notes: 'Stock 35W adapter for MBA M2.' },
+  { partSlug: 'apple-70w-adapter', deviceModelKey: 'apple-macbook-air-m2', status: CompatibilityStatus.MerchantReported, source: CompatibilitySource.Merchant, merchantSlug: 'apex-trading', notes: 'Higher-wattage PD adapter works; charges at 35W ceiling.' },
+  { partSlug: 'apple-mba-m2-display', deviceModelKey: 'apple-macbook-air-m2', status: CompatibilityStatus.CommunityReported, source: CompatibilitySource.Import, notes: 'Display assembly fit reported by repair shops; verify revision.' },
+  // iPhone 15 Pro
+  { partSlug: 'apple-iphone-15-pro-battery', deviceModelKey: 'apple-iphone-15-pro', status: CompatibilityStatus.Confirmed, source: CompatibilitySource.Admin, notes: '3274mAh battery for A3104/A3101.' },
+  { partSlug: 'apple-iphone-15-pro-display', deviceModelKey: 'apple-iphone-15-pro', status: CompatibilityStatus.MerchantReported, source: CompatibilitySource.Merchant, merchantSlug: 'novatech-store', notes: 'OLED assembly for 15 Pro frame.' },
+  { partSlug: 'apple-iphone-15-pro-charging-port', deviceModelKey: 'apple-iphone-15-pro', status: CompatibilityStatus.MerchantReported, source: CompatibilitySource.Merchant, merchantSlug: 'deepfix-workshop', notes: 'USB-C port flex verified on bench repairs.' },
+  { partSlug: 'apple-20w-adapter', deviceModelKey: 'apple-iphone-15-pro', status: CompatibilityStatus.CommunityReported, source: CompatibilitySource.Import, notes: '20W PD adapter supports fast charge on iPhone 15 Pro.' },
+  // Galaxy S24 Ultra
+  { partSlug: 'samsung-s24-ultra-battery', deviceModelKey: 'samsung-galaxy-s24-ultra', status: CompatibilityStatus.Confirmed, source: CompatibilitySource.Admin, notes: 'EB-BGMA battery for SM-S928 series.' },
+  { partSlug: 'samsung-s24-ultra-display', deviceModelKey: 'samsung-galaxy-s24-ultra', status: CompatibilityStatus.MerchantReported, source: CompatibilitySource.Merchant, merchantSlug: 'quantel-parts', notes: '6.8-inch Dynamic AMOLED assembly verified.' },
+  { partSlug: 'samsung-45w-charger', deviceModelKey: 'samsung-galaxy-s24-ultra', status: CompatibilityStatus.CommunityReported, source: CompatibilitySource.Import, notes: '45W PPS profile enables 65% charge in ~30 min.' },
+  { partSlug: 'samsung-s24-ultra-back-cover', deviceModelKey: 'samsung-galaxy-s24-ultra', status: CompatibilityStatus.MerchantReported, source: CompatibilitySource.Merchant, merchantSlug: 'sahara-mobile', notes: 'Titanium-color-matched back glass for S24 Ultra.' },
+  // Redmi Note 13
+  { partSlug: 'xiaomi-redmi-note-13-battery', deviceModelKey: 'xiaomi-redmi-note-13', status: CompatibilityStatus.Confirmed, source: CompatibilitySource.Admin, notes: 'BN53 battery for 23129RAA4G.' },
+  { partSlug: 'xiaomi-redmi-note-13-display', deviceModelKey: 'xiaomi-redmi-note-13', status: CompatibilityStatus.MerchantReported, source: CompatibilitySource.Merchant, merchantSlug: 'novatech-store', notes: 'AMOLED assembly verified on teardowns.' },
+  { partSlug: 'xiaomi-redmi-note-13-charging-port', deviceModelKey: 'xiaomi-redmi-note-13', status: CompatibilityStatus.MerchantReported, source: CompatibilitySource.Merchant, merchantSlug: 'deepfix-workshop', notes: 'USB-C sub-board flex for Note 13.' },
+  { partSlug: 'voltedge-gan-65w', deviceModelKey: 'xiaomi-redmi-note-13', status: CompatibilityStatus.CommunityReported, source: CompatibilitySource.Import, notes: 'PD charger works; device caps at ~33W input.' },
+  // Galaxy Tab S9
+  { partSlug: 'samsung-galaxy-tab-s9-battery', deviceModelKey: 'samsung-galaxy-tab-s9', status: CompatibilityStatus.Confirmed, source: CompatibilitySource.Admin, notes: 'EB-BW905 battery for SM-X710.' },
+  { partSlug: 'samsung-galaxy-tab-s9-display', deviceModelKey: 'samsung-galaxy-tab-s9', status: CompatibilityStatus.MerchantReported, source: CompatibilitySource.Merchant, merchantSlug: 'quantel-parts', notes: '11-inch AMOLED assembly for Tab S9.' },
+  { partSlug: 'samsung-45w-charger', deviceModelKey: 'samsung-galaxy-tab-s9', status: CompatibilityStatus.Confirmed, source: CompatibilitySource.Admin, notes: 'Stock 45W charger for Tab S9.' },
+  { partSlug: 'voltedge-gan-65w', deviceModelKey: 'samsung-galaxy-tab-s9', status: CompatibilityStatus.CommunityReported, source: CompatibilitySource.Import, notes: 'PD 65W charges Tab S9 at its 45W ceiling.' },
+];
+
+const DI_OFFER_MERCHANTS = [
+  'quantel-parts',
+  'apex-trading',
+  'novatech-store',
+  'sahara-mobile',
+  'deepfix-workshop',
+];
+
+function buildDeviceIntelligenceCatalogue(): {
+  deviceModels: SeedDeviceModelEntry[];
+  products: SeedProductEntry[];
+  offers: GenOfferEntry[];
+  compatibilities: GenCompatEntry[];
+} {
+  const products: SeedProductEntry[] = [];
+  const offers: GenOfferEntry[] = [];
+  const compatibilities: GenCompatEntry[] = DI_COMPATIBILITIES.map((c) => ({
+    partSlug: c.partSlug,
+    deviceModelKey: c.deviceModelKey,
+    status: c.status,
+    source: c.source,
+    merchantSlug: c.merchantSlug,
+    notes: c.notes,
+  }));
+
+  for (const part of DI_PARTS) {
+    products.push({
+      slug: part.slug,
+      name: part.name,
+      nameAr: part.nameAr,
+      brand: part.brand,
+      brandAr: part.brandAr,
+      categorySlug: part.categorySlug,
+      type: ProductType.SparePart,
+      partNumber: part.partNumber,
+      deviceModelKey: part.deviceModelKey,
+      aliases: part.aliases,
+      specifications: part.specifications,
+    });
+
+    const h = hash32(part.slug);
+    const m1 = DI_OFFER_MERCHANTS[h % DI_OFFER_MERCHANTS.length];
+    const m2 = DI_OFFER_MERCHANTS[(h + 2) % DI_OFFER_MERCHANTS.length];
+    offers.push(
+      {
+        productSlug: part.slug,
+        merchantSlug: m1,
+        price: part.price,
+        currency: 'USD',
+        condition: OfferCondition.New,
+        availability: AvailabilityStatus.Available,
+        status: OfferStatus.Active,
+        quantity: 1 + (h % 5),
+      },
+      {
+        productSlug: part.slug,
+        merchantSlug: m2,
+        price: Math.round(part.price * 0.9),
+        currency: 'USD',
+        condition: OfferCondition.Refurbished,
+        availability: AvailabilityStatus.Available,
+        status: OfferStatus.Active,
+      },
+    );
+  }
+
+  return {
+    deviceModels: DI_DEVICE_MODELS,
+    products,
+    offers,
+    compatibilities,
+  };
+}
+
+const deviceIntelligenceCatalogue = buildDeviceIntelligenceCatalogue();
 
 const generatedCatalogue = buildGeneratedCatalogue();
 
@@ -928,6 +1336,7 @@ export const seedDeviceModels: SeedDeviceModelEntry[] = [
     },
   },
   ...generatedCatalogue.deviceModels,
+  ...deviceIntelligenceCatalogue.deviceModels,
 ];
 
 export const seedProducts: SeedProductEntry[] = [
@@ -1072,6 +1481,7 @@ export const seedProducts: SeedProductEntry[] = [
   },
   ...generatedCatalogue.products,
   ...componentCatalogue.products,
+  ...deviceIntelligenceCatalogue.products,
 ];
 
 export const seedOffers = [
@@ -1226,6 +1636,7 @@ export const seedOffers = [
   },
   ...generatedCatalogue.offers,
   ...componentCatalogue.offers,
+  ...deviceIntelligenceCatalogue.offers,
 ];
 
 export const seedCompatibilities = [
@@ -1292,4 +1703,5 @@ export const seedCompatibilities = [
     notes: 'Similar form factor to X13 but panel revision differs; unverified.',
   },
   ...generatedCatalogue.compatibilities,
+  ...deviceIntelligenceCatalogue.compatibilities,
 ];

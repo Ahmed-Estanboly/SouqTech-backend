@@ -3,6 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, PipelineStage, Types } from 'mongoose';
 import {
   AvailabilityStatus,
+  CompatibilityStatus,
   OfferCondition,
   OfferStatus,
   ProductSort,
@@ -14,6 +15,10 @@ import { MerchantsService } from '../merchants/merchants.service.js';
 import { OffersService } from '../offers/offers.service.js';
 import { DeviceModel, DeviceModelDocument } from './schemas/device-model.schema.js';
 import { Product, ProductDocument } from './schemas/product.schema.js';
+import {
+  Compatibility,
+  CompatibilityDocument,
+} from '../compatibility/schemas/compatibility.schema.js';
 import { CatalogQueryDto } from './dto/catalog-query.dto.js';
 import { DeviceModelQueryDto } from './dto/device-model-query.dto.js';
 import { SearchQueryDto } from '../search/dto/search-query.dto.js';
@@ -70,6 +75,8 @@ export class CatalogService {
     @InjectModel(Product.name) private productModel: Model<ProductDocument>,
     @InjectModel(DeviceModel.name)
     private deviceModelModel: Model<DeviceModelDocument>,
+    @InjectModel(Compatibility.name)
+    private compatibilityModel: Model<CompatibilityDocument>,
     private readonly merchantsService: MerchantsService,
     private readonly offersService: OffersService,
   ) {}
@@ -158,6 +165,59 @@ export class CatalogService {
       limit,
       totalPages: Math.ceil(total / limit),
     };
+  }
+
+  async findDeviceModel(idOrSlug: string): Promise<Record<string, unknown>> {
+    const trimmed = idOrSlug.trim();
+    const or: Record<string, unknown>[] = [
+      { modelNumber: new RegExp(`^${escapeRegExp(trimmed)}$`, 'i') },
+      { model: new RegExp(`^${escapeRegExp(trimmed)}$`, 'i') },
+    ];
+    if (Types.ObjectId.isValid(trimmed)) {
+      or.unshift({ _id: new Types.ObjectId(trimmed) });
+    }
+    const model = await this.deviceModelModel
+      .findOne({ $or: or, isActive: true })
+      .lean()
+      .exec();
+    if (!model) {
+      throw new NotFoundException('Device model not found');
+    }
+
+    const compatDocs = await this.compatibilityModel
+      .find({ deviceModel: model._id })
+      .populate({
+        path: 'part',
+        select:
+          'name nameAr slug brand brandAr type modelNumber partNumber catalogCode image summary released comparisonGroup specifications specs isActive',
+      })
+      .lean()
+      .exec();
+
+    const rank: Record<CompatibilityStatus, number> = {
+      [CompatibilityStatus.Confirmed]: 0,
+      [CompatibilityStatus.MerchantReported]: 1,
+      [CompatibilityStatus.CommunityReported]: 2,
+      [CompatibilityStatus.Unknown]: 3,
+    };
+    const compatibilities = compatDocs
+      .filter((doc) => doc.part)
+      .sort(
+        (a, b) =>
+          (rank[a.status] ?? 99) - (rank[b.status] ?? 99) ||
+          String(a.part && (a.part as { name?: string }).name).localeCompare(
+            String(b.part && (b.part as { name?: string }).name),
+          ),
+      )
+      .map((doc) => {
+        const { _id, __v, deviceModel: _dm, ...rest } = doc as unknown as Record<
+          string,
+          unknown
+        > & { _id: unknown; __v?: number };
+        return { id: _id, ...rest };
+      });
+
+    return { ...(model as unknown as Record<string, unknown>), compatibilities };
   }
 
   private async queryProducts(
