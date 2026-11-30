@@ -182,6 +182,8 @@ export class MerchantsService {
     const pipeline: PipelineStage[] = [
       ...this.publicPipeline({ status: MerchantStatus.Approved }),
       { $sort: { name: 1 } },
+      // Intentionally unpaginated (frontend expects an array) — hard cap.
+      { $limit: 200 },
     ];
     return this.merchantModel.aggregate(pipeline).exec();
   }

@@ -40,6 +40,7 @@ export class CompatibilityService {
       .populate({ path: 'part', select: PART_FIELDS })
       .populate({ path: 'deviceModel', select: DEVICE_MODEL_FIELDS })
       .sort({ updatedAt: -1 })
+      .limit(query.limit ?? 100)
       .lean()
       .exec();
     return this.byEvidenceStrength(docs).map((doc) =>
@@ -57,6 +58,7 @@ export class CompatibilityService {
       .find({ deviceModel: new Types.ObjectId(deviceModelId) })
       .populate({ path: 'part', select: PART_FIELDS })
       .sort({ updatedAt: -1 })
+      .limit(100)
       .lean()
       .exec();
     if (docs.length === 0) {

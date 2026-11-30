@@ -106,6 +106,7 @@ export class OffersService {
     const offers = await this.offerModel
       .find(filter)
       .sort(sort)
+      .limit(100)
       .populate({ path: 'merchant', select: MERCHANT_PUBLIC_FIELDS })
       .lean()
       .exec();
@@ -193,21 +194,37 @@ export class OffersService {
     );
   }
 
-  async listMine(user: AuthUser): Promise<Record<string, unknown>[]> {
+  async listMine(
+    user: AuthUser,
+    query: { page?: number; limit?: number } = {},
+  ): Promise<PaginatedResult<Record<string, unknown>>> {
+    const page = query.page ?? 1;
+    const limit = Math.min(query.limit ?? 20, 100);
     const merchantIds = await this.merchantsService.findIdsByOwner(
       user.userId,
     );
-    if (merchantIds.length === 0) {
-      return [];
-    }
-    const offers = await this.offerModel
-      .find({ merchant: { $in: merchantIds } })
-      .sort({ updatedAt: -1 })
-      .lean()
-      .exec();
-    return offers.map((offer) =>
-      this.serialize(offer as unknown as Record<string, unknown>),
-    );
+    const filter = { merchant: { $in: merchantIds } };
+    const [data, total] = merchantIds.length
+      ? await Promise.all([
+          this.offerModel
+            .find(filter)
+            .sort({ updatedAt: -1 })
+            .skip((page - 1) * limit)
+            .limit(limit)
+            .lean()
+            .exec(),
+          this.offerModel.countDocuments(filter).exec(),
+        ])
+      : [[], 0];
+    return {
+      data: (data as unknown[]).map((offer) =>
+        this.serialize(offer as Record<string, unknown>),
+      ),
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    };
   }
 
   private async requireApprovedMerchant(userId: string) {

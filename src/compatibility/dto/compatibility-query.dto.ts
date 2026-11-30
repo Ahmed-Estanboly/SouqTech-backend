@@ -1,4 +1,5 @@
-import { IsMongoId, IsOptional } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsInt, IsMongoId, IsOptional, Max, Min } from 'class-validator';
 
 export class CompatibilityQueryDto {
   @IsOptional()
@@ -8,4 +9,11 @@ export class CompatibilityQueryDto {
   @IsOptional()
   @IsMongoId()
   partId?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
 }
