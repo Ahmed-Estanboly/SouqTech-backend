@@ -53,6 +53,8 @@ It populates users, merchants (all approval states), categories, device models, 
 | `owner@pendingsouq.dev` | `Password123!` | merchant (pending) |
 | `owner@rejecteddeals.dev` | `Password123!` | merchant (rejected) |
 | `owner@suspended.dev` | `Password123!` | merchant (suspended) |
+| `owner@sahara.dev` | `Password123!` | merchant (approved store) |
+| `owner@deepfix.dev` | `Password123!` | merchant (approved workshop) |
 | `customer@demo.dev` | `Password123!` | customer |
 
 > Note: some ISPs/networks block outbound port 27017 (MongoDB's port). If the seed or app can't reach Atlas, try a VPN, mobile hotspot, or a different network.
@@ -86,15 +88,19 @@ The API listens on `PORT` (default `3000`). Public catalogue/search endpoints ar
 
 ```
 src/
-  admin/           # Admin moderation (merchant status, compatibility review)
-  auth/            # Login / registration, JWT
+  admin/           # Admin moderation (merchant status, compatibility review, audit logs)
+  audit/           # Audit log collection + writer for admin/offer actions
+  auth/            # Login / registration / password reset, JWT
   catalog/         # Canonical products + device models + specifications
-  categories/      # Catalogue taxonomy
+  categories/      # Catalogue taxonomy + comparison groups
   common/          # Shared enums/constants
   compatibility/   # Part ↔ device-model relationships + evidence status
+  comparisons/     # Saved product comparisons per user
   database/        # Seed script + seed data
-  merchants/       # Merchant profiles, applications, approval state
+  favorites/       # Per-user favorite products
+  merchants/       # Merchant profiles, applications, approval state, services
   offers/          # Merchant-specific price/condition/availability listings
+  reports/         # User-submitted product/merchant/offer reports
   search/          # Product & part search, filters, sorting
   users/           # User accounts and roles
 ```
@@ -109,13 +115,24 @@ All routes below are public (no auth). Detail endpoints accept either a MongoDB 
 |---|---|
 | `GET /categories` | All categories with `productCount` of active products |
 | `GET /categories/:idOrSlug` | Category detail with `productCount` and `children` subcategories |
-| `GET /catalog` | Canonical product list. Query: `categoryId`, `brand`, `type` (`device`/`spare_part`), `sort` (`relevance`/`price_asc`/`price_desc`/`newest`), `page`, `limit` |
+| `GET /catalog` | Canonical product list. Query: `categoryId`, `brand`, `type` (`device`/`spare_part`), `device` (model number or model name), `sort` (`relevance`/`price_asc`/`price_desc`/`newest`), `page`, `limit` |
 | `GET /catalog/:idOrSlug` | Product detail: normalized `specifications`, populated `category`/`deviceModel`, and `offers` from approved merchants only, plus `offerCount`, `minPrice`, `latestOfferAt` |
 | `GET /catalog/device-models` | Device model search. Query: `q`, `brand`, `page`, `limit` |
 | `GET /merchants` | Approved merchant directory with `activeOfferCount`. Pending/rejected/suspended merchants are excluded; the owner user reference is never exposed |
 | `GET /merchants/:idOrSlug` | Public merchant profile (same fields as directory) |
 | `GET /offers?product=<idOrSlug>` | Active offers for one product, for price/condition comparison. Query: `condition`, `availability`, `sort` (`price_asc`/`price_desc`/`newest`). Each offer includes `price`, `currency`, `condition`, `availability`, `quantity`, `description`, `updatedAt`, and a public `merchant` object |
-| `GET /search` | Product & spare-part search. Query: `q` (Arabic or Latin, matches name/nameAr/brand/model/part number/aliases), `categoryId`, `brand`, `type`, `condition`, `availability`, `sort`, `page`, `limit` |
+| `GET /search` | Product & spare-part search. Query: `q` (Arabic or Latin, matches name/nameAr/brand/model/part number/aliases), `categoryId`, `brand`, `type`, `device`, `condition`, `availability`, `sort`, `page`, `limit` |
+
+### Authenticated endpoints
+
+| Endpoint | Description |
+|---|---|
+| `POST /auth/forgot-password` | Request a password-reset token (throttled 5/hour). Returns `devToken` only when `NODE_ENV` is not `production` |
+| `POST /auth/reset-password` | Reset password with `{ token, password }` |
+| `GET /favorites` · `POST /favorites` · `DELETE /favorites/:productId` | Per-user favorite products |
+| `GET /comparisons` · `POST /comparisons` · `DELETE /comparisons/:id` | Saved product comparisons (`{ name?, productIds[] }`) |
+| `POST /reports` · `GET /reports/mine` | Submit/list reports about a `product`, `merchant`, or `offer` |
+| `GET /admin/audit-logs?limit=` | Admin-only audit trail (merchant status changes, compatibility reviews, offer writes) |
 
 Rules enforced on every public read:
 
@@ -125,16 +142,20 @@ Rules enforced on every public read:
 
 ### Seeded examples for demos
 
-- Laptop with 3 comparable offers: `apexbook-pro-15-laptop-i7-512gb` (model `ABP-15-2024`; a 4th cheaper offer from `suspended-gadgets` is correctly hidden)
+- Flagship laptop with 5 comparable offers: `apexbook-pro-15-laptop-i7-512gb` (prices $790–$899 across `quantel-parts`, `sahara-mobile`, `novatech-store`, `deepfix-workshop`, `apex-trading`; a 6th cheaper offer from `suspended-gadgets` is correctly hidden)
+- Component categories: `processors`, `graphics-cards`, `memory`, `storage`, `monitors` — 6 products each with `comparisonGroup`, `catalogCode`, `released`, `summary`, `specs`, and `image`
+- Workshops with service menus: `quantel-parts`, `deepfix-workshop` (services expose `name`/`price`/`currency`/`turnaround`)
 - Arabic search: `لابتوب`, `بطارية نوفا`; Latin/identifier search: `ABP-15`, `NPX12-BAT`, `ApexBook`
-- Merchant slugs: `apex-trading`, `novatech-store`, `quantel-parts` (approved); `pending-souq`, `rejected-deals`, `suspended-gadgets` (hidden publicly)
+- Merchant slugs: `apex-trading`, `novatech-store`, `quantel-parts`, `sahara-mobile`, `deepfix-workshop` (approved); `pending-souq`, `rejected-deals`, `suspended-gadgets` (hidden publicly)
 
 ## Domain model
 
 - **Product** — canonical identity for a device or spare part (one per real-world item, regardless of seller)
 - **Offer** — a merchant's listing for a product: price, currency, condition (`new`/`used`/`refurbished`), availability, status
 - **Merchant** — shop/workshop profile with approval status (`pending`/`approved`/`rejected`/`suspended`), separate from the owner `User`
-- **Compatibility** — explicit part ↔ device-model link with evidence status (`confirmed`, `merchant_reported`, `community_reported`) — unverified reports are never presented as guaranteed fit
+- **Compatibility** — explicit part ↔ device-model link with evidence status (`confirmed`, `merchant_reported`, `community_reported`, `unknown`) — unverified reports are never presented as guaranteed fit
+- **AuditLog** — append-only trail of admin moderation and merchant offer writes
+- **Favorite / Report / SavedComparison** — per-user engagement collections
 
 ## Observability
 

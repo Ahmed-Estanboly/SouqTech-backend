@@ -26,6 +26,7 @@ export interface ProductBrowseParams {
   condition?: OfferCondition;
   availability?: AvailabilityStatus;
   sort?: ProductSort;
+  device?: string;
   page?: number;
   limit?: number;
 }
@@ -51,9 +52,14 @@ const MERCHANT_PUBLIC_PROJECTION = {
   slug: 1,
   description: 1,
   city: 1,
+  district: 1,
+  address: 1,
   phone: 1,
   website: 1,
   type: 1,
+  specialties: 1,
+  verified: 1,
+  services: 1,
   createdAt: 1,
   updatedAt: 1,
 };
@@ -85,12 +91,13 @@ export class CatalogService {
       .findOne(idOrSlugFilter(idOrSlug))
       .populate({
         path: 'category',
-        select: 'name nameAr slug parent productTypes',
+        select:
+          'name nameAr slug parent productTypes comparisonGroup image blurb',
       })
       .populate({
         path: 'deviceModel',
         select:
-          'brand brandAr family model modelAr modelNumber aliases specifications',
+          'brand brandAr family model modelAr modelNumber catalogCode year image aliases specifications',
       })
       .lean()
       .exec();
@@ -180,6 +187,13 @@ export class CatalogService {
     }
     if (query.q) {
       clauses.push({ $or: this.textSearchClauses(query.q) });
+    }
+    if (query.device) {
+      const deviceModel = await this.findDeviceModelRef(query.device);
+      if (!deviceModel) {
+        return { data: [], total: 0, page, limit, totalPages: 0 };
+      }
+      clauses.push({ deviceModel: deviceModel });
     }
     const productMatch =
       clauses.length === 1 ? clauses[0] : { $and: clauses };
@@ -327,6 +341,9 @@ export class CatalogService {
                       slug: 1,
                       parent: 1,
                       productTypes: 1,
+                      comparisonGroup: 1,
+                      image: 1,
+                      blurb: 1,
                     },
                   },
                 ],
@@ -351,6 +368,9 @@ export class CatalogService {
                       model: 1,
                       modelAr: 1,
                       modelNumber: 1,
+                      catalogCode: 1,
+                      year: 1,
+                      image: 1,
                       aliases: 1,
                       specifications: 1,
                     },
@@ -391,6 +411,12 @@ export class CatalogService {
                 deviceModel: 1,
                 aliases: 1,
                 specifications: 1,
+                specs: 1,
+                summary: 1,
+                catalogCode: 1,
+                released: 1,
+                image: 1,
+                comparisonGroup: 1,
                 isActive: 1,
                 createdAt: 1,
                 updatedAt: 1,
@@ -417,6 +443,26 @@ export class CatalogService {
       limit,
       totalPages: Math.ceil(total / limit),
     };
+  }
+
+  private async findDeviceModelRef(
+    device: string,
+  ): Promise<Types.ObjectId | null> {
+    const trimmed = device.trim();
+    const exact = new RegExp(`^${escapeRegExp(trimmed)}$`, 'i');
+    const or: Record<string, unknown>[] = [
+      { modelNumber: exact },
+      { model: exact },
+    ];
+    if (Types.ObjectId.isValid(trimmed)) {
+      or.unshift({ _id: new Types.ObjectId(trimmed) });
+    }
+    const doc = await this.deviceModelModel
+      .findOne({ $or: or })
+      .select('_id')
+      .lean()
+      .exec();
+    return (doc?._id as Types.ObjectId) ?? null;
   }
 
   private textSearchClauses(q: string): Record<string, unknown>[] {

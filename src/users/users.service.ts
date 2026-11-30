@@ -50,6 +50,44 @@ export class UsersService {
       .exec();
   }
 
+  async findByResetToken(tokenHash: string): Promise<UserDocument | null> {
+    return this.userModel
+      .findOne({
+        passwordResetToken: tokenHash,
+        passwordResetExpires: { $gt: new Date() },
+      })
+      .select('+passwordHash')
+      .exec();
+  }
+
+  async setPasswordReset(
+    userId: string,
+    tokenHash: string,
+    expires: Date,
+  ): Promise<void> {
+    await this.userModel.updateOne(
+      { _id: new Types.ObjectId(userId) },
+      { $set: { passwordResetToken: tokenHash, passwordResetExpires: expires } },
+    );
+  }
+
+  async clearPasswordReset(userId: string): Promise<void> {
+    await this.userModel.updateOne(
+      { _id: new Types.ObjectId(userId) },
+      { $unset: { passwordResetToken: '', passwordResetExpires: '' } },
+    );
+  }
+
+  async updatePassword(userId: string, passwordHash: string): Promise<void> {
+    await this.userModel.updateOne(
+      { _id: new Types.ObjectId(userId) },
+      {
+        $set: { passwordHash },
+        $unset: { passwordResetToken: '', passwordResetExpires: '' },
+      },
+    );
+  }
+
   async grantMerchantRole(userId: string): Promise<void> {
     if (!Types.ObjectId.isValid(userId)) {
       return;

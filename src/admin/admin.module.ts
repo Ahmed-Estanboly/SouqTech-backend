@@ -7,6 +7,7 @@ import { Product, ProductSchema } from '../catalog/schemas/product.schema.js';
 import { DeviceModel, DeviceModelSchema } from '../catalog/schemas/device-model.schema.js';
 import { AdminController } from './admin.controller.js';
 import { AdminService } from './admin.service.js';
+import { AuditModule } from '../audit/audit.module.js';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { AdminService } from './admin.service.js';
     ]),
     MerchantsModule,
     UsersModule,
+    AuditModule,
   ],
   controllers: [AdminController],
   providers: [AdminService],

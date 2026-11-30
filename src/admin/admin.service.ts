@@ -7,6 +7,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { MerchantsService } from '../merchants/merchants.service.js';
 import { UsersService } from '../users/users.service.js';
+import { AuditService } from '../audit/audit.service.js';
 import { MerchantStatus, ProductType } from '../common/enums.js';
 import { PaginatedResult } from '../common/dto/pagination.dto.js';
 import { SetMerchantStatusDto } from './dto/set-merchant-status.dto.js';
@@ -43,13 +44,18 @@ export class AdminService {
     @InjectModel(Product.name) private productModel: Model<ProductDocument>,
     @InjectModel(DeviceModel.name)
     private deviceModelModel: Model<DeviceModelDocument>,
+    private readonly auditService: AuditService,
   ) {}
 
   listMerchants(query: ListMerchantsQueryDto) {
     return this.merchantsService.listForAdmin(query);
   }
 
-  async setMerchantStatus(id: string, dto: SetMerchantStatusDto) {
+  async setMerchantStatus(
+    id: string,
+    dto: SetMerchantStatusDto,
+    admin: AuthUser,
+  ) {
     const merchant = await this.merchantsService.setStatus(
       id,
       dto.status,
@@ -60,7 +66,17 @@ export class AdminService {
         (merchant.owner as Types.ObjectId).toString(),
       );
     }
+    this.auditService.log({
+      actor: admin.userId,
+      action: 'merchant.status_changed',
+      entityId: id,
+      meta: { status: dto.status, reason: dto.reason },
+    });
     return merchant;
+  }
+
+  listAuditLogs(limit?: number) {
+    return this.auditService.list(limit);
   }
 
   async listCompatibilities(
@@ -89,7 +105,7 @@ export class AdminService {
     };
   }
 
-  async createCompatibility(dto: CreateCompatibilityDto) {
+  async createCompatibility(dto: CreateCompatibilityDto, admin: AuthUser) {
     const part = await this.productModel.findById(dto.partId).exec();
     if (!part || part.type !== ProductType.SparePart) {
       throw new BadRequestException('partId must reference a spare part product');
@@ -110,6 +126,12 @@ export class AdminService {
           ? new Types.ObjectId(dto.reportedByMerchantId)
           : undefined,
         notes: dto.notes,
+      });
+      this.auditService.log({
+        actor: admin.userId,
+        action: 'compatibility.created',
+        entityId: doc._id.toString(),
+        meta: { partId: dto.partId, deviceModelId: dto.deviceModelId, status: dto.status },
       });
       return this.compatibilityModel
         .findById(doc._id)
@@ -143,6 +165,12 @@ export class AdminService {
     doc.reviewedAt = new Date();
     if (dto.notes !== undefined) doc.notes = dto.notes;
     await doc.save();
+    this.auditService.log({
+      actor: admin.userId,
+      action: 'compatibility.reviewed',
+      entityId: doc._id.toString(),
+      meta: { status: dto.status },
+    });
     const populated = await this.compatibilityModel
       .findById(doc._id)
       .populate(COMPAT_POPULATE)

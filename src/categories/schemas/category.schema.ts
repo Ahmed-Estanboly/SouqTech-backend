@@ -24,6 +24,15 @@ export class Category {
     default: [ProductType.Device, ProductType.SparePart],
   })
   productTypes: ProductType[];
+
+  @Prop({ trim: true })
+  comparisonGroup?: string;
+
+  @Prop({ trim: true })
+  image?: string;
+
+  @Prop({ trim: true })
+  blurb?: string;
 }
 
 export const CategorySchema = SchemaFactory.createForClass(Category);

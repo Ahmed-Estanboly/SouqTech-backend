@@ -14,6 +14,10 @@ import { OffersModule } from './offers/offers.module.js';
 import { SearchModule } from './search/search.module.js';
 import { CompatibilityModule } from './compatibility/compatibility.module.js';
 import { AdminModule } from './admin/admin.module.js';
+import { AuditModule } from './audit/audit.module.js';
+import { FavoritesModule } from './favorites/favorites.module.js';
+import { ReportsModule } from './reports/reports.module.js';
+import { ComparisonsModule } from './comparisons/comparisons.module.js';
 import { CommonModule } from './common/common.module.js';
 import { HttpLoggerMiddleware } from './common/middleware/http-logger.middleware.js';
 import { validateEnv } from './config/env.validation.js';
@@ -41,6 +45,10 @@ import { HttpExceptionFilter } from './common/filters/http-exception.filter.js';
     SearchModule,
     CompatibilityModule,
     AdminModule,
+    AuditModule,
+    FavoritesModule,
+    ReportsModule,
+    ComparisonsModule,
   ],
   controllers: [AppController],
   providers: [

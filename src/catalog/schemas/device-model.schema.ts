@@ -32,6 +32,15 @@ export class DeviceModel {
   @Prop({ type: Object })
   specifications?: Record<string, string | number | boolean>;
 
+  @Prop({ trim: true })
+  catalogCode?: string;
+
+  @Prop({ min: 1990, max: 2100 })
+  year?: number;
+
+  @Prop({ trim: true })
+  image?: string;
+
   @Prop({ default: true })
   isActive: boolean;
 }

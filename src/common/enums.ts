@@ -46,6 +46,7 @@ export enum CompatibilityStatus {
   Confirmed = 'confirmed',
   MerchantReported = 'merchant_reported',
   CommunityReported = 'community_reported',
+  Unknown = 'unknown',
 }
 
 export enum CompatibilitySource {

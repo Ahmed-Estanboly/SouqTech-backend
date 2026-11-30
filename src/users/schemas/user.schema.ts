@@ -31,6 +31,12 @@ export class User {
 
   @Prop({ trim: true })
   phone?: string;
+
+  @Prop({ select: false })
+  passwordResetToken?: string;
+
+  @Prop()
+  passwordResetExpires?: Date;
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);

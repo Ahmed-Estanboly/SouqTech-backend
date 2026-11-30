@@ -56,8 +56,11 @@ returns `429` when the limit is exceeded (100 req/min per IP globally,
 
 | Route group | Access |
 |---|---|
-| `POST /auth/register`, `POST /auth/login` | Public |
+| `POST /auth/register`, `POST /auth/login`, `POST /auth/forgot-password`, `POST /auth/reset-password` | Public |
 | `GET /auth/me`, `GET /users/me` | Any authenticated user |
+| `GET /favorites`, `POST /favorites`, `DELETE /favorites/:productId` | Any authenticated user |
+| `GET /comparisons`, `POST /comparisons`, `DELETE /comparisons/:id` | Any authenticated user |
+| `POST /reports`, `GET /reports/mine` | Any authenticated user |
 | `POST /merchants/applications`, `GET /merchants/applications/me` | Authenticated |
 | `GET /merchants`, `GET /merchants/:idOrSlug` | Public (approved only, public fields) |
 | `POST /offers`, `PATCH /offers/:id`, `GET /offers/mine` | Auth + `merchant` role + approved merchant + ownership |
@@ -73,8 +76,23 @@ returns `429` when the limit is exceeded (100 req/min per IP globally,
 |---|---|
 | `POST /auth/register` | `{email, password, fullName, phone?}` → `201` public user (role forced `customer`, bcrypt hash) |
 | `POST /auth/login` | `{email, password}` → `200 {accessToken, user}`; `401` bad credentials; `403` suspended |
+| `POST /auth/forgot-password` | `{email}` → `200 {message}`; includes `devToken` **only when `NODE_ENV !== 'production'`**. Throttled 5/hour. Response is identical for unknown emails |
+| `POST /auth/reset-password` | `{token, password}` → `200 {message}`; `400` on invalid/expired token (1h TTL, SHA-256 hashed at rest) |
 | `GET /auth/me` | Bearer → current public user |
 | `GET /users/me` | Bearer → same as `/auth/me` |
+
+### User engagement
+
+| Method & path | Access | Notes |
+|---|---|---|
+| `GET /favorites` | Bearer | Favorite products populated with public product fields |
+| `POST /favorites` | Bearer | `{productId}` — idempotent upsert |
+| `DELETE /favorites/:productId` | Bearer | `{removed: boolean}` |
+| `GET /comparisons` | Bearer | Saved comparisons with `productIds` populated |
+| `POST /comparisons` | Bearer | `{name?, productIds[]}` — all IDs must reference active products |
+| `DELETE /comparisons/:id` | Bearer | Owner-only delete |
+| `POST /reports` | Bearer | `{type: 'product'\|'merchant'\|'offer', targetId, reason}`; validates product/merchant targets exist |
+| `GET /reports/mine` | Bearer | Caller's reports, newest first |
 
 ### Merchant application & admin moderation
 
@@ -103,13 +121,15 @@ returns `429` when the limit is exceeded (100 req/min per IP globally,
 | `GET /admin/compatibilities?status=&page=&limit=` | Admin | Review queue (e.g. `status=merchant_reported`) |
 | `POST /admin/compatibilities` | Admin | `CreateCompatibilityDto`; validates part is a `spare_part` product and device model exists; `409`-style `400` on duplicate pair |
 | `PATCH /admin/compatibilities/:id/review` | Admin | `ReviewCompatibilityDto {status, notes?}` → sets `status`, `reviewedBy`, `reviewedAt` |
+| `GET /admin/audit-logs?limit=` | Admin | Recent audit entries (`actor` populated, newest first, max 200) |
 
 ## Person 1 public routes (for reference)
 
 - `GET /categories`, `GET /categories/:idOrSlug`
 - `GET /catalog`, `GET /catalog/:idOrSlug`, `GET /catalog/device-models`
-- `GET /search?q=&categoryId=&brand=&type=&condition=&availability=&sort=&page=&limit=`
-- `GET /merchants`, `GET /merchants/:idOrSlug`
+- `GET /search?q=&categoryId=&brand=&type=&device=&condition=&availability=&sort=&page=&limit=`
+- `GET /catalog` also accepts `device=<modelNumber|model|ObjectId>` to filter products by device model
+- `GET /merchants`, `GET /merchants/:idOrSlug` — public merchant objects include `district`, `address`, `specialties`, `verified`, and `services` (workshop service menus)
 
 All list endpoints return the flat pagination shape above.
 

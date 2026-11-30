@@ -41,6 +41,35 @@ const CompatibilityModel = mongoose.model(
   CompatibilitySchema,
 );
 
+const placeholderImage = (label: string) =>
+  `https://placehold.co/800x600/e2e8f0/475569?text=${encodeURIComponent(label)}`;
+
+const catalogCodeFor = (slug: string) =>
+  `PRD-${slug
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')}`;
+
+const yearFromModelNumber = (modelNumber?: string): number | undefined => {
+  const match = modelNumber?.match(/(19|20)\d{2}/);
+  return match ? Number(match[0]) : undefined;
+};
+
+const specsFrom = (
+  specifications?: Record<string, string | number | boolean>,
+): { label: string; value: string }[] =>
+  Object.entries(specifications ?? {}).map(([label, value]) => ({
+    label,
+    value: String(value),
+  }));
+
+const categoryComparisonGroup = new Map(
+  seedCategories.map((c) => [
+    c.slug,
+    (c as { comparisonGroup?: string }).comparisonGroup ?? c.slug,
+  ]),
+);
+
 async function upsert<T>(
   model: Model<T>,
   filter: Record<string, unknown>,
@@ -111,6 +140,11 @@ async function seed() {
     deviceModelIds.set(
       key,
       await upsert(DeviceModelModel, filter, {
+        catalogCode:
+          d.catalogCode ??
+          `DM-${key.toUpperCase().replace(/[^A-Z0-9]+/g, '-')}`,
+        year: d.year ?? yearFromModelNumber(d.modelNumber) ?? 2025,
+        image: d.image ?? placeholderImage(d.model ?? d.modelAr ?? key),
         ...rest,
         category: categoryIds.get(categorySlug),
       }),
@@ -125,6 +159,16 @@ async function seed() {
     productIds.set(
       p.slug,
       await upsert(ProductModel, { slug: p.slug }, {
+        summary:
+          p.summary ??
+          `${p.name} — compare verified offers from approved merchants on SouqTech.`,
+        specs: specsFrom(p.specifications),
+        catalogCode: p.catalogCode ?? catalogCodeFor(p.slug),
+        released:
+          p.released ?? yearFromModelNumber(p.modelNumber) ?? 2025,
+        image: p.image ?? placeholderImage(p.name),
+        comparisonGroup:
+          p.comparisonGroup ?? categoryComparisonGroup.get(categorySlug) ?? categorySlug,
         ...rest,
         category: categoryIds.get(categorySlug),
         deviceModel: deviceModelKey ? deviceModelIds.get(deviceModelKey) : undefined,

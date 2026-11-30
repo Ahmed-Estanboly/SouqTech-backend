@@ -9,6 +9,7 @@ import { Model, Types } from 'mongoose';
 import { MerchantStatus, OfferSort, OfferStatus } from '../common/enums.js';
 import { idOrSlugFilter } from '../common/utils.js';
 import { MerchantsService } from '../merchants/merchants.service.js';
+import { AuditService } from '../audit/audit.service.js';
 import { Product, ProductDocument } from '../catalog/schemas/product.schema.js';
 import { Offer, OfferDocument } from './schemas/offer.schema.js';
 import { PublicOffersQueryDto } from './dto/public-offers-query.dto.js';
@@ -17,7 +18,7 @@ import { UpdateOfferDto } from './dto/update-offer.dto.js';
 import { AuthUser } from '../common/decorators/current-user.decorator.js';
 
 const MERCHANT_PUBLIC_FIELDS =
-  'name nameAr slug description city phone website type createdAt updatedAt';
+  'name nameAr slug description city district address phone website type specialties verified services createdAt updatedAt';
 
 @Injectable()
 export class OffersService {
@@ -25,6 +26,7 @@ export class OffersService {
     @InjectModel(Offer.name) private offerModel: Model<OfferDocument>,
     @InjectModel(Product.name) private productModel: Model<ProductDocument>,
     private readonly merchantsService: MerchantsService,
+    private readonly auditService: AuditService,
   ) {}
 
   async findActiveForProduct(
@@ -96,6 +98,12 @@ export class OffersService {
         product: product._id,
         merchant: merchant._id,
       });
+      this.auditService.log({
+        actor: user.userId,
+        action: 'offer.created',
+        entityId: offer._id.toString(),
+        meta: { productId: product._id.toString(), merchantId: merchant._id.toString() },
+      });
       return this.serialize(
         offer.toObject() as unknown as Record<string, unknown>,
       );
@@ -133,6 +141,12 @@ export class OffersService {
     }
     Object.assign(offer, dto);
     await offer.save();
+    this.auditService.log({
+      actor: user.userId,
+      action: 'offer.updated',
+      entityId: offer._id.toString(),
+      meta: { merchantId: merchant._id.toString(), fields: Object.keys(dto) },
+    });
     return this.serialize(
       offer.toObject() as unknown as Record<string, unknown>,
     );

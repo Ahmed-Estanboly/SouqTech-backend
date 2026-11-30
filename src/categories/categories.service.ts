@@ -32,7 +32,7 @@ export class CategoriesService {
     const children = await this.categoryModel
       .find({ parent: category._id })
       .sort({ name: 1 })
-      .select('name nameAr slug productTypes')
+      .select('name nameAr slug productTypes comparisonGroup image blurb')
       .lean()
       .exec();
 

@@ -3,6 +3,7 @@ export interface EnvConfig {
   JWT_SECRET: string;
   PORT: number;
   CORS_ORIGINS?: string;
+  NODE_ENV?: string;
 }
 
 export function validateEnv(config: Record<string, unknown>): EnvConfig {
@@ -27,5 +28,6 @@ export function validateEnv(config: Record<string, unknown>): EnvConfig {
     JWT_SECRET: config.JWT_SECRET as string,
     PORT: port,
     CORS_ORIGINS: config.CORS_ORIGINS as string | undefined,
+    NODE_ENV: config.NODE_ENV as string | undefined,
   };
 }

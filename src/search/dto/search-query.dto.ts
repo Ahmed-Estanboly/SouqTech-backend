@@ -40,4 +40,8 @@ export class SearchQueryDto extends PaginationDto {
   @IsOptional()
   @IsEnum(ProductSort)
   sort?: ProductSort;
+
+  @IsOptional()
+  @IsString()
+  device?: string;
 }

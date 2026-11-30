@@ -12,6 +12,7 @@ const EVIDENCE_RANK: Record<CompatibilityStatus, number> = {
   [CompatibilityStatus.Confirmed]: 0,
   [CompatibilityStatus.MerchantReported]: 1,
   [CompatibilityStatus.CommunityReported]: 2,
+  [CompatibilityStatus.Unknown]: 3,
 };
 
 @Injectable()

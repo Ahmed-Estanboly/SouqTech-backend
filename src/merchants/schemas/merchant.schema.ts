@@ -4,6 +4,32 @@ import { MerchantStatus, MerchantType } from '../../common/enums.js';
 
 export type MerchantDocument = HydratedDocument<Merchant>;
 
+@Schema({ _id: false })
+class MerchantService {
+  @Prop({ required: true, trim: true })
+  name: string;
+
+  @Prop({ trim: true })
+  description?: string;
+
+  @Prop({ required: true, min: 0 })
+  price: number;
+
+  @Prop({ uppercase: true, trim: true, default: 'USD' })
+  currency: string;
+
+  @Prop({ trim: true })
+  unit?: string;
+
+  @Prop({ trim: true })
+  turnaround?: string;
+
+  @Prop({ default: true })
+  isActive: boolean;
+}
+
+const MerchantServiceSchema = SchemaFactory.createForClass(MerchantService);
+
 @Schema({ timestamps: true, collection: 'merchants' })
 export class Merchant {
   @Prop({ type: Types.ObjectId, ref: 'User', required: true, index: true })
@@ -50,6 +76,21 @@ export class Merchant {
 
   @Prop({ trim: true })
   statusReason?: string;
+
+  @Prop({ trim: true })
+  district?: string;
+
+  @Prop({ trim: true })
+  address?: string;
+
+  @Prop({ type: [String], default: [] })
+  specialties: string[];
+
+  @Prop({ default: false })
+  verified: boolean;
+
+  @Prop({ type: [MerchantServiceSchema], default: [] })
+  services: MerchantService[];
 }
 
 export const MerchantSchema = SchemaFactory.createForClass(Merchant);

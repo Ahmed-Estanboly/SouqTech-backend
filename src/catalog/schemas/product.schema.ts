@@ -47,6 +47,32 @@ export class Product {
   @Prop({ type: MongooseSchema.Types.Mixed })
   specifications?: Record<string, string | number | boolean>;
 
+  @Prop({
+    type: [
+      {
+        label: { type: String, required: true },
+        value: { type: String, required: true },
+      },
+    ],
+    default: [],
+  })
+  specs: { label: string; value: string }[];
+
+  @Prop({ trim: true })
+  summary?: string;
+
+  @Prop({ trim: true })
+  catalogCode?: string;
+
+  @Prop({ min: 1990, max: 2100 })
+  released?: number;
+
+  @Prop({ trim: true })
+  image?: string;
+
+  @Prop({ trim: true, index: true })
+  comparisonGroup?: string;
+
   @Prop({ default: true })
   isActive: boolean;
 }

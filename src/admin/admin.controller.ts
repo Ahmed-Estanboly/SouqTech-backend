@@ -43,8 +43,15 @@ export class AdminController {
   setMerchantStatus(
     @Param('id') id: string,
     @Body() dto: SetMerchantStatusDto,
+    @CurrentUser() admin: AuthUser,
   ) {
-    return this.adminService.setMerchantStatus(id, dto);
+    return this.adminService.setMerchantStatus(id, dto, admin);
+  }
+
+  @Get('audit-logs')
+  @ApiOperation({ summary: 'List recent admin/audit log entries' })
+  listAuditLogs(@Query('limit') limit?: string) {
+    return this.adminService.listAuditLogs(limit ? Number(limit) : undefined);
   }
 
   @Get('compatibilities')
@@ -55,8 +62,8 @@ export class AdminController {
 
   @Post('compatibilities')
   @ApiOperation({ summary: 'Create a part ↔ device-model compatibility record' })
-  createCompatibility(@Body() dto: CreateCompatibilityDto) {
-    return this.adminService.createCompatibility(dto);
+  createCompatibility(@Body() dto: CreateCompatibilityDto, @CurrentUser() admin: AuthUser) {
+    return this.adminService.createCompatibility(dto, admin);
   }
 
   @Patch('compatibilities/:id/review')
