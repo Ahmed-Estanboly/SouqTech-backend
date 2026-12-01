@@ -2,6 +2,8 @@
 
 Backend API for SouqTech — a multi-vendor electronics catalogue with merchant offers, spare-part compatibility tracking, and admin moderation. Built with [NestJS](https://nestjs.com) and [MongoDB Atlas](https://www.mongodb.com/atlas) (Mongoose).
 
+Frontend: [SouqTech-Frontend](https://github.com/Hasan-Dw/SouqTech-Frontend)
+
 ## Tech stack
 
 - NestJS 12 (TypeScript, ESM)
