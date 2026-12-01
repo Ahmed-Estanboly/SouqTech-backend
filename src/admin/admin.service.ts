@@ -377,6 +377,13 @@ export class AdminService {
     dto: UpdateUserDto,
     admin: AuthUser,
   ): Promise<Record<string, unknown>> {
+    if (
+      dto.role === undefined &&
+      dto.status === undefined &&
+      dto.fullName === undefined
+    ) {
+      throw new BadRequestException('Provide at least one field to update');
+    }
     if (!Types.ObjectId.isValid(id)) {
       throw new NotFoundException('User not found');
     }
@@ -497,6 +504,9 @@ export class AdminService {
     if (dto.nameAr !== undefined) $set.nameAr = dto.nameAr;
     if (dto.slug !== undefined) $set.slug = dto.slug.toLowerCase();
     if (dto.productTypes !== undefined) $set.productTypes = dto.productTypes;
+    if (Object.keys($set).length === 0) {
+      throw new BadRequestException('Provide at least one field to update');
+    }
     let category;
     try {
       category = await this.categoryModel

@@ -6,9 +6,13 @@ import { Product, ProductDocument } from '../catalog/schemas/product.schema.js';
 import { Merchant, MerchantDocument } from '../merchants/schemas/merchant.schema.js';
 
 export interface CreateReportInput {
-  type: 'product' | 'merchant' | 'offer';
-  targetId: string;
-  reason: string;
+  type?: 'product' | 'merchant' | 'offer';
+  entityType?: 'product' | 'merchant' | 'offer';
+  targetId?: string;
+  entityId?: string;
+  subject?: string;
+  detail?: string;
+  reason?: string;
 }
 
 @Injectable()
@@ -23,22 +27,32 @@ export class ReportsService {
   ) {}
 
   async create(userId: string, input: CreateReportInput): Promise<Record<string, unknown>> {
-    if (!Types.ObjectId.isValid(input.targetId)) {
-      throw new BadRequestException('Invalid targetId');
+    const type = input.type ?? input.entityType;
+    if (!type || !['product', 'merchant', 'offer'].includes(type)) {
+      throw new BadRequestException('type must be one of: product, merchant, offer');
     }
-    const targetOid = new Types.ObjectId(input.targetId);
-    if (input.type === 'product') {
+    const targetRef = input.targetId ?? input.entityId;
+    if (!targetRef || !Types.ObjectId.isValid(targetRef)) {
+      throw new BadRequestException('targetId must be a valid mongodb id');
+    }
+    const body = input.detail ?? input.reason ?? '';
+    const reason = input.subject ? `${input.subject}: ${body}`.trim() : body.trim();
+    if (reason.length < 3) {
+      throw new BadRequestException('reason must be at least 3 characters');
+    }
+    const targetOid = new Types.ObjectId(targetRef);
+    if (type === 'product') {
       const exists = await this.productModel.exists({ _id: targetOid });
       if (!exists) throw new NotFoundException('Product not found');
-    } else if (input.type === 'merchant') {
+    } else if (type === 'merchant') {
       const exists = await this.merchantModel.exists({ _id: targetOid });
       if (!exists) throw new NotFoundException('Merchant not found');
     }
     const report = await this.reportModel.create({
       user: new Types.ObjectId(userId),
-      type: input.type,
+      type,
       targetId: targetOid,
-      reason: input.reason.trim(),
+      reason,
     });
     return {
       id: report._id.toString(),
