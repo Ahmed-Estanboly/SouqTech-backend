@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, PipelineStage, Types } from 'mongoose';
-import { MerchantStatus } from '../common/enums.js';
+import { MerchantStatus, MerchantType } from '../common/enums.js';
 import { PaginatedResult } from '../common/dto/pagination.dto.js';
 import { idOrSlugFilter } from '../common/utils.js';
 import { Merchant, MerchantDocument } from './schemas/merchant.schema.js';
@@ -178,14 +178,31 @@ export class MerchantsService {
     return merchant.toObject() as unknown as Record<string, unknown>;
   }
 
-  async findPublic(): Promise<Record<string, unknown>[]> {
-    const pipeline: PipelineStage[] = [
-      ...this.publicPipeline({ status: MerchantStatus.Approved }),
-      { $sort: { name: 1 } },
-      // Intentionally unpaginated (frontend expects an array) — hard cap.
-      { $limit: 200 },
-    ];
-    return this.merchantModel.aggregate(pipeline).exec();
+  async findPublic(
+    query: { page?: number; limit?: number; type?: MerchantType } = {},
+  ): Promise<PaginatedResult<Record<string, unknown>>> {
+    const page = query.page ?? 1;
+    const limit = Math.min(query.limit ?? 20, 100);
+    const match: Record<string, unknown> = { status: MerchantStatus.Approved };
+    if (query.type) match.type = query.type;
+    const [data, total] = await Promise.all([
+      this.merchantModel
+        .aggregate([
+          ...this.publicPipeline(match),
+          { $sort: { name: 1 } },
+          { $skip: (page - 1) * limit },
+          { $limit: limit },
+        ])
+        .exec(),
+      this.merchantModel.countDocuments(match).exec(),
+    ]);
+    return {
+      data,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    };
   }
 
   async findPublicByIdOrSlug(idOrSlug: string): Promise<Record<string, unknown>> {

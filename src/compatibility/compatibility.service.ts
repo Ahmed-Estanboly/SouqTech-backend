@@ -4,6 +4,7 @@ import { Model, Types } from 'mongoose';
 import { Compatibility, CompatibilityDocument } from './schemas/compatibility.schema.js';
 import { CompatibilityQueryDto } from './dto/compatibility-query.dto.js';
 import { CompatibilityStatus } from '../common/enums.js';
+import { PaginatedResult } from '../common/dto/pagination.dto.js';
 
 const PART_FIELDS = 'name nameAr slug brand partNumber type';
 const DEVICE_MODEL_FIELDS = 'brand brandAr family model modelAr modelNumber';
@@ -22,12 +23,16 @@ export class CompatibilityService {
     private compatibilityModel: Model<CompatibilityDocument>,
   ) {}
 
-  async lookup(query: CompatibilityQueryDto): Promise<Record<string, unknown>[]> {
+  async lookup(
+    query: CompatibilityQueryDto,
+  ): Promise<PaginatedResult<Record<string, unknown>>> {
     if (!query.deviceModelId && !query.partId) {
       throw new BadRequestException(
         'Provide deviceModelId and/or partId',
       );
     }
+    const page = query.page ?? 1;
+    const limit = Math.min(query.limit ?? 20, 100);
     const filter: Record<string, unknown> = {};
     if (query.deviceModelId) {
       filter.deviceModel = new Types.ObjectId(query.deviceModelId);
@@ -35,17 +40,27 @@ export class CompatibilityService {
     if (query.partId) {
       filter.part = new Types.ObjectId(query.partId);
     }
-    const docs = await this.compatibilityModel
-      .find(filter)
-      .populate({ path: 'part', select: PART_FIELDS })
-      .populate({ path: 'deviceModel', select: DEVICE_MODEL_FIELDS })
-      .sort({ updatedAt: -1 })
-      .limit(query.limit ?? 100)
-      .lean()
-      .exec();
-    return this.byEvidenceStrength(docs).map((doc) =>
-      this.serialize(doc as unknown as Record<string, unknown>),
-    );
+    const [docs, total] = await Promise.all([
+      this.compatibilityModel
+        .find(filter)
+        .populate({ path: 'part', select: PART_FIELDS })
+        .populate({ path: 'deviceModel', select: DEVICE_MODEL_FIELDS })
+        .sort({ updatedAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .lean()
+        .exec(),
+      this.compatibilityModel.countDocuments(filter).exec(),
+    ]);
+    return {
+      data: this.byEvidenceStrength(docs).map((doc) =>
+        this.serialize(doc as unknown as Record<string, unknown>),
+      ),
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    };
   }
 
   async partsForDeviceModel(

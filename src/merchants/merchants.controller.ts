@@ -4,6 +4,7 @@ import {
   Get,
   Param,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -14,6 +15,7 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import { MerchantsService } from './merchants.service.js';
 import { ApplyMerchantDto } from './dto/apply-merchant.dto.js';
+import { MerchantQueryDto } from './dto/merchant-query.dto.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import type { AuthUser } from '../common/decorators/current-user.decorator.js';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard.js';
@@ -42,10 +44,22 @@ export class MerchantsController {
     return this.merchantsService.listMine(user.userId);
   }
 
+  @Get('me')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  @ApiOperation({
+    summary: 'List the current user’s merchant profiles (any status)',
+  })
+  mine(@CurrentUser() user: AuthUser) {
+    return this.merchantsService.listMine(user.userId);
+  }
+
   @Get()
-  @ApiOperation({ summary: 'List approved merchants (public directory)' })
-  findAll() {
-    return this.merchantsService.findPublic();
+  @ApiOperation({
+    summary: 'List approved merchants (public directory, paginated)',
+  })
+  findAll(@Query() query: MerchantQueryDto) {
+    return this.merchantsService.findPublic(query);
   }
 
   @Get(':idOrSlug')

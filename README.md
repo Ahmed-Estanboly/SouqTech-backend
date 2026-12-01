@@ -121,11 +121,12 @@ All routes below are public (no auth). Detail endpoints accept either a MongoDB 
 | `GET /catalog/:idOrSlug` | Product detail: normalized `specifications`, populated `category`/`deviceModel`, and `offers` from approved merchants only, plus `offerCount`, `minPrice`, `latestOfferAt` |
 | `GET /catalog/device-models` | Device model search. Query: `q`, `brand`, `page`, `limit` |
 | `GET /catalog/device-models/:id` | Device model detail (id, model number, or model name) with populated `compatibilities` — compatible parts sorted by evidence strength (`confirmed` → `merchant_reported` → `community_reported` → `unknown`) |
-| `GET /merchants` | Approved merchant directory with `activeOfferCount`. Pending/rejected/suspended merchants are excluded; the owner user reference is never exposed |
+| `GET /merchants` | Approved merchant directory, paginated. Query: `page`, `limit`, `type` (`store`/`workshop`). Each merchant includes `activeOfferCount`; pending/rejected/suspended merchants are excluded; the owner user reference is never exposed |
 | `GET /merchants/:idOrSlug` | Public merchant profile (same fields as directory) |
+| `GET /stats` | Public platform stats: `totalProducts`, `totalDevices`, `totalSpareParts`, `totalDeviceModels`, `totalMerchants`, `totalOffers`, `totalCategories` |
 | `GET /offers` | Paginated list of all active offers from approved merchants. Query: `page`, `limit`, `sort`, `condition`, `availability`. Each offer includes populated `product` and public `merchant` objects |
 | `GET /offers?product=<idOrSlug>` | Active offers for one product, for price/condition comparison. Query: `condition`, `availability`, `sort` (`price_asc`/`price_desc`/`newest`). Each offer includes `price`, `currency`, `condition`, `availability`, `quantity`, `description`, `updatedAt`, populated `product`, and a public `merchant` object |
-| `GET /compatibility` | Compatibility records. Query: `partId`, `deviceModelId`, `status` |
+| `GET /compatibility` | Compatibility records, paginated (`page`, `limit`). Query: `deviceModelId` and/or `partId` (one required). Evidence-strength ordering applies within each page |
 | `GET /compatibility/device-models/:id/parts` | Compatible parts for a device model, ranked by evidence strength |
 | `GET /search` | Product & spare-part search. Query: `q` (Arabic or Latin, matches name/nameAr/brand/model/part number/aliases), `categoryId`, `brand`, `type`, `device`, `condition`, `availability`, `sort`, `page`, `limit` |
 
@@ -139,6 +140,8 @@ All routes below are public (no auth). Detail endpoints accept either a MongoDB 
 | `GET /comparisons` · `POST /comparisons` · `DELETE /comparisons/:id` | Saved product comparisons (`{ name?, productIds[] }`) |
 | `POST /reports` · `GET /reports/mine` | Submit/list reports about a `product`, `merchant`, or `offer` |
 | `GET /admin/audit-logs?limit=` | Admin-only audit trail (merchant status changes, compatibility reviews, offer writes) |
+| `GET /admin/stats` | Admin-only dashboard stats: user/merchant/product/offer/compatibility/report counts grouped by role and status |
+| `GET /merchants/me` | Authenticated — the caller's own merchant profiles (any status), same data as `GET /merchants/applications/me` |
 
 Rules enforced on every public read:
 
