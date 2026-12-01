@@ -5,6 +5,7 @@ import {
   SavedComparison,
   SavedComparisonSchema,
 } from './schemas/saved-comparison.schema.js';
+import { ComparisonsAliasController } from './comparisons-alias.controller.js';
 import { ComparisonsController } from './comparisons.controller.js';
 import { ComparisonsService } from './comparisons.service.js';
 
@@ -15,7 +16,7 @@ import { ComparisonsService } from './comparisons.service.js';
       { name: Product.name, schema: ProductSchema },
     ]),
   ],
-  controllers: [ComparisonsController],
+  controllers: [ComparisonsController, ComparisonsAliasController],
   providers: [ComparisonsService],
 })
 export class ComparisonsModule {}
