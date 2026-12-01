@@ -21,6 +21,12 @@ import { ListReportsQueryDto } from './dto/list-reports-query.dto.js';
 import { ListAuditLogsQueryDto } from './dto/list-audit-logs-query.dto.js';
 import { CreateCompatibilityDto } from '../compatibility/dto/create-compatibility.dto.js';
 import { ReviewCompatibilityDto } from './dto/review-compatibility.dto.js';
+import { UpdateUserDto } from './dto/update-user.dto.js';
+import { UpdateProductDto } from './dto/update-product.dto.js';
+import { CreateCategoryDto } from './dto/create-category.dto.js';
+import { UpdateCategoryDto } from './dto/update-category.dto.js';
+import { UpdateOfferStatusDto } from './dto/update-offer-status.dto.js';
+import { UpdateReportStatusDto } from './dto/update-report-status.dto.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import type { AuthUser } from '../common/decorators/current-user.decorator.js';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard.js';
@@ -60,10 +66,30 @@ export class AdminController {
     return this.adminService.listUsers(query);
   }
 
+  @Patch('users/:id')
+  @ApiOperation({ summary: 'Update a user’s role, status, or full name' })
+  updateUser(
+    @Param('id') id: string,
+    @Body() dto: UpdateUserDto,
+    @CurrentUser() admin: AuthUser,
+  ) {
+    return this.adminService.updateUser(id, dto, admin);
+  }
+
   @Get('products')
   @ApiOperation({ summary: 'List products (q, type, isActive filters)' })
   listProducts(@Query() query: ListProductsQueryDto) {
     return this.adminService.listProducts(query);
+  }
+
+  @Patch('products/:id')
+  @ApiOperation({ summary: 'Toggle a product’s isActive flag' })
+  updateProduct(
+    @Param('id') id: string,
+    @Body() dto: UpdateProductDto,
+    @CurrentUser() admin: AuthUser,
+  ) {
+    return this.adminService.updateProduct(id, dto, admin);
   }
 
   @Get('device-models')
@@ -78,10 +104,46 @@ export class AdminController {
     return this.adminService.listOffers(query);
   }
 
+  @Patch('offers/:id')
+  @ApiOperation({ summary: 'Activate or deactivate an offer' })
+  updateOffer(
+    @Param('id') id: string,
+    @Body() dto: UpdateOfferStatusDto,
+    @CurrentUser() admin: AuthUser,
+  ) {
+    return this.adminService.updateOfferStatus(id, dto, admin);
+  }
+
   @Get('reports')
   @ApiOperation({ summary: 'List user reports (status filter)' })
   listReports(@Query() query: ListReportsQueryDto) {
     return this.adminService.listReports(query);
+  }
+
+  @Patch('reports/:id')
+  @ApiOperation({ summary: 'Update a report’s status' })
+  updateReport(
+    @Param('id') id: string,
+    @Body() dto: UpdateReportStatusDto,
+    @CurrentUser() admin: AuthUser,
+  ) {
+    return this.adminService.updateReportStatus(id, dto, admin);
+  }
+
+  @Post('categories')
+  @ApiOperation({ summary: 'Create a category' })
+  createCategory(@Body() dto: CreateCategoryDto, @CurrentUser() admin: AuthUser) {
+    return this.adminService.createCategory(dto, admin);
+  }
+
+  @Patch('categories/:id')
+  @ApiOperation({ summary: 'Update a category (partial)' })
+  updateCategory(
+    @Param('id') id: string,
+    @Body() dto: UpdateCategoryDto,
+    @CurrentUser() admin: AuthUser,
+  ) {
+    return this.adminService.updateCategory(id, dto, admin);
   }
 
   @Get('audit-logs')

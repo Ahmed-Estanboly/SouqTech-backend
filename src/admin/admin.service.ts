@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -8,7 +9,12 @@ import { Model, Types } from 'mongoose';
 import { MerchantsService } from '../merchants/merchants.service.js';
 import { UsersService } from '../users/users.service.js';
 import { AuditService } from '../audit/audit.service.js';
-import { MerchantStatus, ProductType } from '../common/enums.js';
+import {
+  MerchantStatus,
+  ProductType,
+  UserRole,
+  UserStatus,
+} from '../common/enums.js';
 import { PaginatedResult } from '../common/dto/pagination.dto.js';
 import { SetMerchantStatusDto } from './dto/set-merchant-status.dto.js';
 import { CreateCompatibilityDto } from '../compatibility/dto/create-compatibility.dto.js';
@@ -34,6 +40,16 @@ import { ListDeviceModelsQueryDto } from './dto/list-device-models-query.dto.js'
 import { ListOffersQueryDto } from './dto/list-offers-query.dto.js';
 import { ListReportsQueryDto } from './dto/list-reports-query.dto.js';
 import { ListAuditLogsQueryDto } from './dto/list-audit-logs-query.dto.js';
+import { UpdateUserDto } from './dto/update-user.dto.js';
+import { UpdateProductDto } from './dto/update-product.dto.js';
+import { CreateCategoryDto } from './dto/create-category.dto.js';
+import { UpdateCategoryDto } from './dto/update-category.dto.js';
+import { UpdateOfferStatusDto } from './dto/update-offer-status.dto.js';
+import { UpdateReportStatusDto } from './dto/update-report-status.dto.js';
+import {
+  Category,
+  CategoryDocument,
+} from '../categories/schemas/category.schema.js';
 import { AuthUser } from '../common/decorators/current-user.decorator.js';
 
 const COMPAT_POPULATE = [
@@ -57,6 +73,7 @@ export class AdminService {
     @InjectModel(User.name) private userModel: Model<UserDocument>,
     @InjectModel(Offer.name) private offerModel: Model<OfferDocument>,
     @InjectModel(Report.name) private reportModel: Model<ReportDocument>,
+    @InjectModel(Category.name) private categoryModel: Model<CategoryDocument>,
     private readonly auditService: AuditService,
   ) {}
 
@@ -353,5 +370,202 @@ export class AdminService {
       .lean()
       .exec();
     return populated as unknown as Record<string, unknown>;
+  }
+
+  async updateUser(
+    id: string,
+    dto: UpdateUserDto,
+    admin: AuthUser,
+  ): Promise<Record<string, unknown>> {
+    if (!Types.ObjectId.isValid(id)) {
+      throw new NotFoundException('User not found');
+    }
+    if (dto.role !== undefined && id === admin.userId) {
+      throw new BadRequestException('You cannot modify your own role');
+    }
+    const target = await this.userModel.findById(id).exec();
+    if (!target) {
+      throw new NotFoundException('User not found');
+    }
+
+    const losesAdmin =
+      target.role === UserRole.Admin &&
+      ((dto.role !== undefined && dto.role !== UserRole.Admin) ||
+        dto.status === UserStatus.Suspended);
+    if (losesAdmin) {
+      const otherAdmins = await this.userModel.countDocuments({
+        role: UserRole.Admin,
+        status: UserStatus.Active,
+        _id: { $ne: target._id },
+      });
+      if (otherAdmins === 0) {
+        throw new BadRequestException(
+          'Cannot demote or suspend the last remaining admin',
+        );
+      }
+    }
+
+    if (dto.role !== undefined) target.role = dto.role;
+    if (dto.status !== undefined) target.status = dto.status;
+    if (dto.fullName !== undefined) target.fullName = dto.fullName;
+    await target.save();
+
+    this.auditService.log({
+      actor: admin.userId,
+      action: 'user.updated',
+      entityId: id,
+      meta: { role: dto.role, status: dto.status, fullName: dto.fullName },
+    });
+
+    const fresh = await this.userModel
+      .findById(id)
+      .select('-passwordHash -passwordResetToken -passwordResetExpires')
+      .lean()
+      .exec();
+    return fresh as unknown as Record<string, unknown>;
+  }
+
+  async updateProduct(
+    id: string,
+    dto: UpdateProductDto,
+    admin: AuthUser,
+  ): Promise<Record<string, unknown>> {
+    if (!Types.ObjectId.isValid(id)) {
+      throw new NotFoundException('Product not found');
+    }
+    if (dto.isActive === undefined) {
+      throw new BadRequestException('Provide isActive');
+    }
+    const product = await this.productModel
+      .findByIdAndUpdate(
+        id,
+        { $set: { isActive: dto.isActive } },
+        { new: true },
+      )
+      .lean()
+      .exec();
+    if (!product) {
+      throw new NotFoundException('Product not found');
+    }
+    this.auditService.log({
+      actor: admin.userId,
+      action: 'product.updated',
+      entityId: id,
+      meta: { isActive: dto.isActive },
+    });
+    return product as unknown as Record<string, unknown>;
+  }
+
+  async createCategory(
+    dto: CreateCategoryDto,
+    admin: AuthUser,
+  ): Promise<Record<string, unknown>> {
+    const doc = new this.categoryModel({
+      name: dto.name,
+      nameAr: dto.nameAr,
+      slug: dto.slug.toLowerCase(),
+      parent: dto.parentId ? new Types.ObjectId(dto.parentId) : undefined,
+      productTypes: dto.productTypes,
+    });
+    try {
+      await doc.save();
+    } catch (error) {
+      if ((error as { code?: number }).code === 11000) {
+        throw new ConflictException('A category with this slug already exists');
+      }
+      throw error;
+    }
+    this.auditService.log({
+      actor: admin.userId,
+      action: 'category.created',
+      entityId: doc._id.toString(),
+      meta: { slug: dto.slug },
+    });
+    return doc.toObject() as unknown as Record<string, unknown>;
+  }
+
+  async updateCategory(
+    id: string,
+    dto: UpdateCategoryDto,
+    admin: AuthUser,
+  ): Promise<Record<string, unknown>> {
+    if (!Types.ObjectId.isValid(id)) {
+      throw new NotFoundException('Category not found');
+    }
+    const $set: Record<string, unknown> = {};
+    if (dto.name !== undefined) $set.name = dto.name;
+    if (dto.nameAr !== undefined) $set.nameAr = dto.nameAr;
+    if (dto.slug !== undefined) $set.slug = dto.slug.toLowerCase();
+    if (dto.productTypes !== undefined) $set.productTypes = dto.productTypes;
+    let category;
+    try {
+      category = await this.categoryModel
+        .findByIdAndUpdate(id, { $set }, { new: true })
+        .lean()
+        .exec();
+    } catch (error) {
+      if ((error as { code?: number }).code === 11000) {
+        throw new ConflictException('A category with this slug already exists');
+      }
+      throw error;
+    }
+    if (!category) {
+      throw new NotFoundException('Category not found');
+    }
+    this.auditService.log({
+      actor: admin.userId,
+      action: 'category.updated',
+      entityId: id,
+      meta: { fields: Object.keys($set) },
+    });
+    return category as unknown as Record<string, unknown>;
+  }
+
+  async updateOfferStatus(
+    id: string,
+    dto: UpdateOfferStatusDto,
+    admin: AuthUser,
+  ): Promise<Record<string, unknown>> {
+    if (!Types.ObjectId.isValid(id)) {
+      throw new NotFoundException('Offer not found');
+    }
+    const offer = await this.offerModel
+      .findByIdAndUpdate(id, { $set: { status: dto.status } }, { new: true })
+      .lean()
+      .exec();
+    if (!offer) {
+      throw new NotFoundException('Offer not found');
+    }
+    this.auditService.log({
+      actor: admin.userId,
+      action: 'offer.status_changed',
+      entityId: id,
+      meta: { status: dto.status },
+    });
+    return offer as unknown as Record<string, unknown>;
+  }
+
+  async updateReportStatus(
+    id: string,
+    dto: UpdateReportStatusDto,
+    admin: AuthUser,
+  ): Promise<Record<string, unknown>> {
+    if (!Types.ObjectId.isValid(id)) {
+      throw new NotFoundException('Report not found');
+    }
+    const report = await this.reportModel
+      .findByIdAndUpdate(id, { $set: { status: dto.status } }, { new: true })
+      .lean()
+      .exec();
+    if (!report) {
+      throw new NotFoundException('Report not found');
+    }
+    this.auditService.log({
+      actor: admin.userId,
+      action: 'report.status_changed',
+      entityId: id,
+      meta: { status: dto.status },
+    });
+    return report as unknown as Record<string, unknown>;
   }
 }

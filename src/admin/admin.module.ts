@@ -8,6 +8,7 @@ import { DeviceModel, DeviceModelSchema } from '../catalog/schemas/device-model.
 import { User, UserSchema } from '../users/schemas/user.schema.js';
 import { Offer, OfferSchema } from '../offers/schemas/offer.schema.js';
 import { Report, ReportSchema } from '../reports/schemas/report.schema.js';
+import { Category, CategorySchema } from '../categories/schemas/category.schema.js';
 import { AdminController } from './admin.controller.js';
 import { AdminService } from './admin.service.js';
 import { AuditModule } from '../audit/audit.module.js';
@@ -21,6 +22,7 @@ import { AuditModule } from '../audit/audit.module.js';
       { name: User.name, schema: UserSchema },
       { name: Offer.name, schema: OfferSchema },
       { name: Report.name, schema: ReportSchema },
+      { name: Category.name, schema: CategorySchema },
     ]),
     MerchantsModule,
     UsersModule,
